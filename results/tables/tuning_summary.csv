@@ -1,0 +1,6 @@
+model_id,method,n_candidates,baseline_cv_score,best_cv_score,improved,search_time_s,best_params
+logreg,GridSearchCV,9,0.7361087659778504,0.7376611671264408,True,47.101641998999185,"{""clf__C"": 0.03162277660168379}"
+tree,RandomizedSearchCV,15,0.6852048389734633,0.6958347966646824,True,31.90664589500011,"{""clf__min_samples_leaf"": 200, ""clf__max_depth"": 9, ""clf__criterion"": ""entropy""}"
+rf,RandomizedSearchCV,6,0.7273285248518632,0.7295055116121202,True,109.77487441599988,"{""clf__n_estimators"": 200, ""clf__min_samples_leaf"": 20, ""clf__max_features"": 0.2, ""clf__max_depth"": null}"
+hgb,RandomizedSearchCV,10,0.7381053205467504,0.7396767934511671,True,131.3573289779997,"{""clf__min_samples_leaf"": 50, ""clf__max_leaf_nodes"": 15, ""clf__learning_rate"": 0.03, ""clf__l2_regularization"": 1.0}"
+linsvm,GridSearchCV,4,0.7364956522149556,0.7376564699183117,True,71.33334944499984,"{""clf__estimator__C"": 0.01}"

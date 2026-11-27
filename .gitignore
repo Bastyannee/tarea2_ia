@@ -1,0 +1,31 @@
+# Datos crudos y caché local
+data/raw/*.csv
+data/processed/
+
+# Python y Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+
+# Artefactos auxiliares de LaTeX
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.lof
+report/*.log
+report/*.lot
+report/*.out
+report/*.toc
+report/*.synctex.gz
+
+# Auxiliares de XeLaTeX/biber
+*.xdv
+*.bcf
+*.run.xml
+*-SAVE-ERROR
+report/missfont.log
+# PDF intermedio de compilación (el entregable versionado es Informe.pdf en la raíz)
+report/main.pdf

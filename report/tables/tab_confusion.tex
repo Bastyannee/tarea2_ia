@@ -1,0 +1,18 @@
+\begin{table}[H]
+  \centering
+  \caption{Matrices de confusión en el conjunto de prueba (\num{9081} no victimizadas y \num{2079} victimizadas) con $t=0{,}5$ y con $t^{*}$: verdaderos negativos (VN), falsos positivos (FP), falsos negativos (FN) y verdaderos positivos (VP).}
+  \label{tab:confusion}
+  \small
+  \begin{tabular}{@{}l r r r r c r r r r@{}}
+    \toprule
+    & \multicolumn{4}{c}{\textbf{$t=0{,}5$}} & & \multicolumn{4}{c}{\textbf{$t^{*}$}} \\ \cmidrule(lr){2-5}\cmidrule(l){7-10}    \textbf{Modelo} & VN & FP & FN & VP & $t^{*}$ & VN & FP & FN & VP \\
+    \midrule
+    Regresión logística & 6.176 & 2.905 & 708 & 1.371 & 0,62 & 7.528 & 1.553 & 1.118 & 961 \\
+    Árbol de decisión & 5.778 & 3.303 & 711 & 1.368 & 0,63 & 7.339 & 1.742 & 1.202 & 877 \\
+    Random Forest & 7.140 & 1.941 & 1.012 & 1.067 & 0,53 & 7.511 & 1.570 & 1.133 & 946 \\
+    HGB & 6.104 & 2.977 & 684 & 1.395 & 0,62 & 7.598 & 1.483 & 1.135 & 944 \\
+    SVM lineal calibrada & 8.948 & 133 & 1.882 & 197 & 0,26 & 7.444 & 1.637 & 1.088 & 991 \\
+    Dummy (mayoritaria) & 9.081 & 0 & 2.079 & 0 & 0,50 & 9.081 & 0 & 2.079 & 0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

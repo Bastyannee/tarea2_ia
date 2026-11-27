@@ -1,0 +1,17 @@
+\begin{table}[H]
+  \centering
+  \caption{Ranking según el criterio de selección (ROC-AUC media $\pm$ d.e. en validación cruzada de 5 particiones), fijado antes de evaluar en prueba; ROC-AUC, posición y F1 macro con $t^{*}$ observados en el conjunto de prueba.}
+  \label{tab:ranking}
+  \footnotesize
+  \begin{tabular}{@{}c l c c c c@{}}
+    \toprule
+    \textbf{Pos.} & \textbf{Modelo} & \textbf{AUC CV} & \textbf{AUC prueba} & \textbf{Pos. prueba} & \textbf{F1 ($t^{*}$)} \\
+    \midrule
+    1 & HGB & 0,7399 $\pm$ 0,0067 & 0,7362 & 3 & 0,6360 \\
+    2 & SVM lineal calibrada & 0,7385 $\pm$ 0,0081 & 0,7373 & 1 & 0,6332 \\
+    3 & Regresión logística & 0,7384 $\pm$ 0,0083 & 0,7372 & 2 & 0,6339 \\
+    4 & Random Forest & 0,7299 $\pm$ 0,0062 & 0,7290 & 4 & 0,6296 \\
+    5 & Árbol de decisión & 0,6961 $\pm$ 0,0047 & 0,6942 & 5 & 0,6031 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

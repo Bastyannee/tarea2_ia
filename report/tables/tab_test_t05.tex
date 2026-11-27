@@ -1,0 +1,20 @@
+\begin{table}[H]
+  \centering
+  \caption{Métricas en el conjunto de prueba con el umbral por defecto $t=0{,}5$. En negrita, el mejor valor entre los cinco modelos.}
+  \label{tab:test_t05}
+  \small
+  \begin{tabular}{@{}l c c c c c c@{}}
+    \toprule
+    \textbf{Modelo} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1 macro} & \textbf{ROC-AUC} & \textbf{PR-AUC} \\
+    \midrule
+    Regresión logística & 0,6763 & 0,3206 & 0,6595 & 0,6026 & 0,7372 & 0,3985 \\
+    Árbol de decisión & 0,6403 & 0,2929 & 0,6580 & 0,5738 & 0,6942 & 0,3295 \\
+    Random Forest & 0,7354 & 0,3547 & 0,5132 & \textbf{0,6241} & 0,7290 & 0,3793 \\
+    HGB & 0,6720 & 0,3191 & \textbf{0,6710} & 0,6009 & 0,7362 & 0,3944 \\
+    SVM lineal calibrada & \textbf{0,8194} & \textbf{0,5970} & 0,0948 & 0,5312 & \textbf{0,7373} & \textbf{0,3985} \\
+    \midrule
+    Dummy (mayoritaria) & 0,8137 & 0,0000 & 0,0000 & 0,4486 & 0,5000 & 0,1863 \\
+    Dummy (estratificada) & 0,7025 & 0,1948 & 0,1905 & 0,5051 & 0,5051 & 0,1879 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

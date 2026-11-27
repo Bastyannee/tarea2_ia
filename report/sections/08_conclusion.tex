@@ -1,0 +1,41 @@
+% ---------------------------------------------------------------------
+% 8. Conclusión
+% Rúbrica (3 pts): resumir metodología, resultados y benchmarking;
+% limitaciones; posibles mejoras.
+% ---------------------------------------------------------------------
+\section{Conclusión}
+\label{sec:conclusion}
+
+\subsection{Síntesis del trabajo}
+
+Este trabajo abordó la predicción de la victimización de hogares por Delitos de Mayor Connotación Social (\vhdmcs) a partir de la ENUSC~2025, con cinco modelos de aprendizaje automático tradicional implementados en \texttt{scikit-learn}. Los principales hallazgos son los siguientes.
+
+\paragraph{Metodología.} La tarea más crítica no fue el modelado, sino la preparación de los datos. De las \num{1380} columnas del archivo, \num{1172} revelaban directamente el objetivo o eran posteriores al delito. Su exclusión se fundamentó por nombre y por la lógica del cuestionario, y se verificó empíricamente: el objetivo se reconstruye al 100\,\% con los siete indicadores de DMCS, y ninguna variable conservada supera una ROC-AUC univariada de 0,6465. Los códigos especiales del INE se trataron según su significado (``no aplica'' como información estructural; ``no sabe'' y ``no responde'' como faltantes), y todo el preprocesamiento se encapsuló en un \code{Pipeline} que garantiza que el conjunto de prueba no influyó en ninguna decisión. El resultado fue un conjunto de 218 variables (524 columnas codificadas) sobre \num{55796} viviendas.
+
+\paragraph{Resultados.} El análisis exploratorio mostró un desbalance moderado (18,63\,\% de viviendas victimizadas en la muestra; 21,91\,\% ponderado), una fuerte heterogeneidad territorial (de 3,1\,\% en Magallanes a 26,6\,\% en Arica y Parinacota y en la Región Metropolitana) y asociaciones claras con la tenencia de vehículo y la percepción de incivilidades. El mejor modelo, \emph{gradient boosting} basado en histogramas (HGB), alcanzó en el conjunto de prueba una ROC-AUC de 0,7362, una PR-AUC de 0,3944 (2,1 veces la prevalencia) y, con el umbral óptimo $t^{*}=0{,}62$, un F1 macro de 0,6360, con una \emph{precision} de 0,3890 y un \emph{recall} de 0,4541.
+
+\paragraph{\emph{Benchmarking}.} HGB fue seleccionado por tener la mayor ROC-AUC en validación cruzada (0,7399 $\pm$ 0,0067) antes de mirar la prueba, y obtuvo el mejor F1 macro, \emph{accuracy} y \emph{precision} en prueba. Sin embargo, la regresión logística y la SVM lineal quedaron a menos de 0,0015 en validación cruzada y lo superaron por menos de 0,0011 en la ROC-AUC de prueba, diferencias menores que la incertidumbre de la estimación. El Random Forest, con fuerte sobreajuste, y el árbol de decisión único quedaron claramente atrás. La conclusión del \emph{benchmarking} es que la señal disponible es principalmente aditiva y está repartida en muchas variables débiles: HGB obtiene una ventaja pequeña pero consistente gracias a su capacidad de capturar interacciones, y un modelo lineal regularizado constituye una alternativa casi equivalente, más rápida y más interpretable.
+
+Finalmente, el ajuste del umbral de decisión resultó tan importante como la elección del modelo: en HGB, pasar de 0,5 a $t^{*}$ redujo los falsos positivos en \num{1494} a cambio de 451 falsos negativos adicionales y elevó el F1 macro de 0,6009 a 0,6360. El análisis de sensibilidad descartó que las medidas de seguridad adoptadas inflaran el desempeño por causalidad inversa: al excluirlas, la ROC-AUC de HGB en prueba cambió solo en +0,0003.
+
+\subsection{Limitaciones}
+
+\begin{enumerate}
+  \item \textbf{Diseño transversal.} La ENUSC mide en un mismo momento la victimización ocurrida durante el periodo de referencia y las percepciones, evaluaciones y medidas del hogar. Por ello, el modelo detecta \emph{asociaciones}, no relaciones causales ni capacidad de anticipación: una percepción alta de incivilidades puede ser tanto causa como consecuencia de haber sido víctima. El análisis de sensibilidad solo cubrió las medidas adoptadas; las variables de percepción (\code{P_DELITO_PRONOSTICO__*}, \code{P_AUMENTO_BARRIO}) podrían tener el mismo problema y no se evaluaron por separado.
+  \item \textbf{Techo de información.} La mejor variable individual alcanza una ROC-AUC de 0,6465 y las curvas de aprendizaje están planas. Ningún modelo detecta más de la mitad de las viviendas victimizadas (el mayor \emph{recall} con $t^{*}$ es 0,4767), lo que sugiere que la victimización depende en buena parte de factores circunstanciales que la encuesta no registra.
+  \item \textbf{Dependencia espacial.} La partición no respeta los conglomerados del diseño muestral: viviendas vecinas pueden quedar en entrenamiento y prueba, lo que podría inflar levemente las métricas, sobre todo a través de la codificación de la comuna.
+  \item \textbf{Métricas no ponderadas.} Se entrenó y evaluó sin factores de expansión, por lo que las métricas describen el desempeño sobre la muestra y no sobre la población urbana, cuya prevalencia ponderada (21,91\,\%) es mayor.
+  \item \textbf{Documentación de códigos.} Solo se dispuso del manual de la base interanual. La semántica del código 96 y la monotonía de las escalas Likert usadas como ordinales se infirieron empíricamente y no se confirmaron con el libro de códigos de la base anual 2025.
+  \item \textbf{Presupuesto de búsqueda.} Las búsquedas aleatorias evaluaron entre 6 y 15 candidatos por modelo, para mantener el notebook ejecutable en unos 18 minutos; espacios más amplios podrían mejorar marginalmente los ensambles.
+\end{enumerate}
+
+\subsection{Trabajo futuro}
+
+\begin{enumerate}
+  \item Validar con particiones agrupadas por conglomerado (\code{StratifiedGroupKFold}) para medir el efecto de la dependencia espacial.
+  \item Confirmar la codificación con el libro de códigos ENUSC~2025 y, en caso de escalas no monótonas, recodificar esas variables como nominales.
+  \item Extender el análisis de sensibilidad a las variables de percepción, para separar el riesgo previo al delito de las percepciones moldeadas por haberlo sufrido.
+  \item Elegir el umbral según una matriz de costos definida con actores de política pública, en lugar del F1 macro, y recalibrar las probabilidades de los modelos ponderados para que sean interpretables como riesgo real.
+  \item Incorporar información territorial externa (por ejemplo, tasas de denuncia administrativas por comuna o indicadores socioeconómicos) que aporte señal no contenida en la encuesta.
+  \item Modelar por separado los delitos contra vehículos y los demás DMCS, dado que la tenencia de vehículo domina la importancia y mezcla dos mecanismos de riesgo distintos.
+\end{enumerate}

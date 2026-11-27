@@ -1,0 +1,17 @@
+\begin{table}[H]
+  \centering
+  \caption{Efecto del ajuste en la validación cruzada de 5 particiones (umbral 0,5): configuración base frente a la configuración adoptada, evaluadas sobre las mismas particiones.}
+  \label{tab:tuning_cv5}
+  \small
+  \begin{tabular}{@{}l c c c c c c c@{}}
+    \toprule
+    & \multicolumn{3}{c}{\textbf{ROC-AUC}} & \multicolumn{2}{c}{\textbf{F1 macro}} & \multicolumn{2}{c}{\textbf{PR-AUC}} \\ \cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}    \textbf{Modelo} & Base & Ajust. & $\Delta$ & Base & Ajust. & Base & Ajust. \\
+    \midrule
+    Regresión logística & 0,7377 & 0,7384 & +0,0007 & 0,6068 & 0,6078 & 0,3879 & 0,3895 \\
+    Árbol de decisión & 0,6870 & 0,6961 & +0,0091 & 0,5640 & 0,5705 & 0,3233 & 0,3306 \\
+    Random Forest & 0,7284 & 0,7299 & +0,0015 & 0,6166 & 0,6274 & 0,3721 & 0,3772 \\
+    HGB & 0,7387 & 0,7399 & +0,0013 & 0,6083 & 0,6033 & 0,3844 & 0,3880 \\
+    SVM lineal calibrada & 0,7380 & 0,7385 & +0,0005 & 0,5189 & 0,5229 & 0,3885 & 0,3893 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

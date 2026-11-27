@@ -1,0 +1,17 @@
+\begin{table}[H]
+  \centering
+  \caption{Umbral óptimo $t^{*}$ elegido sobre las probabilidades \emph{out-of-fold} del entrenamiento, F1 macro a $t=0{,}5$ y a $t^{*}$, y F1 macro a $t^{*}$ por partición (media $\pm$ d.e.).}
+  \label{tab:umbral}
+  \small
+  \begin{tabular}{@{}l c c c c c@{}}
+    \toprule
+    \textbf{Modelo} & $\boldsymbol{t^{*}}$ & \textbf{F1 OOF (0,5)} & \textbf{F1 OOF ($t^{*}$)} & $\boldsymbol{\Delta}$ & \textbf{F1 por partición ($t^{*}$)} \\
+    \midrule
+    Regresión logística & 0,62 & 0,6078 & 0,6399 & +0,0321 & 0,6399 $\pm$ 0,0061 \\
+    Árbol de decisión & 0,63 & 0,5705 & 0,6111 & +0,0406 & 0,6110 $\pm$ 0,0075 \\
+    Random Forest & 0,53 & 0,6274 & 0,6298 & +0,0024 & 0,6298 $\pm$ 0,0076 \\
+    HGB & 0,62 & 0,6033 & 0,6374 & +0,0340 & 0,6374 $\pm$ 0,0061 \\
+    SVM lineal calibrada & 0,26 & 0,5230 & 0,6396 & +0,1166 & 0,6397 $\pm$ 0,0073 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

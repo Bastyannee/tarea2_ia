@@ -1,0 +1,20 @@
+\begin{table}[H]
+  \centering
+  \caption{Coeficientes de mayor magnitud de la regresión logística sobre las columnas codificadas (numéricas y ordinales estandarizadas; binarias y \emph{one-hot} en escala 0/1; comuna como tasa suavizada entre 0 y 1). El prefijo indica el bloque del \code{ColumnTransformer}; en las \emph{one-hot}, el sufijo es la categoría.}
+  \label{tab:coeficientes}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X r >{\raggedright\arraybackslash}X r@{}}
+    \toprule
+    \multicolumn{2}{c}{\textbf{Aumentan el riesgo}} & \multicolumn{2}{c}{\textbf{Disminuyen el riesgo}} \\
+    \midrule
+    \code{rpc__enc_rpc} & +0,8751 & \code{nom__enc_region_12} & $-$0,7688 \\
+    \code{bin__FILTRO_VEHIC} & +0,5631 & \code{nom__USARIA_PAV_1_2} & $-$0,2805 \\
+    \code{bin__SCREEN_USO_VEHICULO__3} & +0,4256 & \code{nom__rph_migracion_faltante} & $-$0,2315 \\
+    \code{bin__ADOPTADAS_PROTECCION} & +0,3954 & \code{nom__P_MOD_ACTIVIDADES_14_no_aplica} & $-$0,2221 \\
+    \code{nom__USARIA_PAV_1_1} & +0,3430 & \code{bin__P_INSEG_LUGARES_3__na85} & $-$0,2126 \\
+    \code{bin__ADOPTADAS_SEGURO} & +0,3259 & \code{nom__enc_region_11} & $-$0,2051 \\
+    \code{num__hh_n_personas} & +0,3110 & \code{nom__MOTIVO_NO_DENUNCIA_12} & $-$0,1964 \\
+    \code{bin__SCREEN_P_VEHI_DETA__4} & +0,2898 & \code{nom__rph_lugar_nacimiento_2} & $-$0,1867 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

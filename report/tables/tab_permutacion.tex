@@ -1,0 +1,22 @@
+\begin{table}[H]
+  \centering
+  \caption{Las 10 variables con mayor importancia por permutación en HGB (caída media de ROC-AUC en prueba al permutar la variable original, 5 repeticiones).}
+  \label{tab:permutacion}
+  \small
+  \begin{tabular}{@{}c l c c@{}}
+    \toprule
+    \textbf{\#} & \textbf{Variable} & \textbf{Caída de ROC-AUC} & \textbf{d.e.} \\
+    \midrule
+    1 & \code{FILTRO_VEHIC} & 0,0163 & 0,0013 \\
+    2 & \code{enc_rpc} & 0,0133 & 0,0028 \\
+    3 & \code{P_INCIVILIDADES_6} & 0,0057 & 0,0018 \\
+    4 & \code{P_DELITO_PRONOSTICO__1} & 0,0049 & 0,0009 \\
+    5 & \code{P_AUMENTO_BARRIO} & 0,0044 & 0,0013 \\
+    6 & \code{COSTOS_MEDIDAS} & 0,0020 & 0,0007 \\
+    7 & \code{rph_edad} & 0,0017 & 0,0006 \\
+    8 & \code{P_FUENTE_INFO_BARRIO_1} & 0,0017 & 0,0002 \\
+    9 & \code{P_MOD_ACTIVIDADES_7} & 0,0016 & 0,0008 \\
+    10 & \code{hh_n_personas} & 0,0015 & 0,0005 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

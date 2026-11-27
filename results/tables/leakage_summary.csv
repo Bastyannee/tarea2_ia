@@ -1,0 +1,11 @@
+categoria,n,regla
+T,1,Variable objetivo VH_DMCS
+A1,7,Los 7 DMCS individuales (su OR reconstruye el objetivo al 100 %)
+A2,14,Indicadores agregados de victimización (super/subconjuntos del objetivo)
+A3,11,Indicadores de otros delitos no DMCS (resultado contemporáneo)
+B,48,"Preguntas filtro (screening) de victimización, excepto tenencia/uso de vehículo"
+C,41,"Derivados de denuncia y cifra oscura (DEN_, COSC_)"
+D,499,Módulo de detalle post-evento de los 7 DMCS
+E,535,Módulo de detalle post-evento de otros delitos
+F,9,Identificadores e índices
+G,8,Diseño muestral y factores de expansión

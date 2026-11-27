@@ -1,0 +1,9 @@
+-r requirements.txt
+# Dependencias de desarrollo: ensamblado y ejecución del notebook, pruebas
+nbformat>=5.9
+nbconvert>=7.16
+ipykernel>=6.29
+pytest>=8.0
+jsonschema>=4.21
+pillow>=10.0
+psutil>=5.9

@@ -1,0 +1,20 @@
+\begin{table}[H]
+  \centering
+  \caption{Métricas en el conjunto de prueba (\num{11160} viviendas) con el umbral óptimo $t^{*}$ de cada modelo (Tabla~\ref{tab:umbral}); los clasificadores de referencia usan 0,5. ROC-AUC y PR-AUC no dependen del umbral. En negrita, el mejor valor entre los cinco modelos.}
+  \label{tab:test_tstar}
+  \small
+  \begin{tabular}{@{}l c c c c c c@{}}
+    \toprule
+    \textbf{Modelo} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1 macro} & \textbf{ROC-AUC} & \textbf{PR-AUC} \\
+    \midrule
+    Regresión logística & 0,7607 & 0,3823 & 0,4622 & 0,6339 & 0,7372 & 0,3985 \\
+    Árbol de decisión & 0,7362 & 0,3349 & 0,4218 & 0,6031 & 0,6942 & 0,3295 \\
+    Random Forest & 0,7578 & 0,3760 & 0,4550 & 0,6296 & 0,7290 & 0,3793 \\
+    HGB & \textbf{0,7654} & \textbf{0,3890} & 0,4541 & \textbf{0,6360} & 0,7362 & 0,3944 \\
+    SVM lineal calibrada & 0,7558 & 0,3771 & \textbf{0,4767} & 0,6332 & \textbf{0,7373} & \textbf{0,3985} \\
+    \midrule
+    Dummy (mayoritaria) & 0,8137 & 0,0000 & 0,0000 & 0,4486 & 0,5000 & 0,1863 \\
+    Dummy (estratificada) & 0,7025 & 0,1948 & 0,1905 & 0,5051 & 0,5051 & 0,1879 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

@@ -1,0 +1,25 @@
+\begin{table}[H]
+  \centering
+  \caption{Desempeño en validación cruzada estratificada de 5 particiones sobre el entrenamiento (\num{44636} viviendas), umbral 0,5: media y desviación estándar (d.e.) entre particiones. En negrita, el mejor valor entre los cinco modelos.}
+  \label{tab:cv}
+  \small
+  \begin{tabular}{@{}l c c c c c c@{}}
+    \toprule
+    \textbf{Modelo} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1 macro} & \textbf{ROC-AUC} & \textbf{PR-AUC} \\
+    \midrule
+    Regresión logística & 0,6799 & 0,3262 & 0,6740 & 0,6078 & 0,7384 & \textbf{0,3895} \\
+    \quad{\footnotesize\color{gray}(d.e.)} & {\footnotesize\color{gray}0,0050} & {\footnotesize\color{gray}0,0063} & {\footnotesize\color{gray}0,0129} & {\footnotesize\color{gray}0,0059} & {\footnotesize\color{gray}0,0083} & {\footnotesize\color{gray}0,0097} \\
+    Árbol de decisión & 0,6345 & 0,2906 & 0,6665 & 0,5705 & 0,6961 & 0,3306 \\
+    \quad{\footnotesize\color{gray}(d.e.)} & {\footnotesize\color{gray}0,0103} & {\footnotesize\color{gray}0,0051} & {\footnotesize\color{gray}0,0155} & {\footnotesize\color{gray}0,0064} & {\footnotesize\color{gray}0,0047} & {\footnotesize\color{gray}0,0101} \\
+    Random Forest & 0,7355 & 0,3579 & 0,5280 & \textbf{0,6274} & 0,7299 & 0,3772 \\
+    \quad{\footnotesize\color{gray}(d.e.)} & {\footnotesize\color{gray}0,0037} & {\footnotesize\color{gray}0,0077} & {\footnotesize\color{gray}0,0152} & {\footnotesize\color{gray}0,0063} & {\footnotesize\color{gray}0,0062} & {\footnotesize\color{gray}0,0138} \\
+    HGB & 0,6722 & 0,3218 & \textbf{0,6856} & 0,6033 & \textbf{0,7399} & 0,3880 \\
+    \quad{\footnotesize\color{gray}(d.e.)} & {\footnotesize\color{gray}0,0029} & {\footnotesize\color{gray}0,0037} & {\footnotesize\color{gray}0,0163} & {\footnotesize\color{gray}0,0034} & {\footnotesize\color{gray}0,0067} & {\footnotesize\color{gray}0,0091} \\
+    SVM lineal calibrada & \textbf{0,8167} & \textbf{0,5535} & 0,0860 & 0,5229 & 0,7385 & 0,3893 \\
+    \quad{\footnotesize\color{gray}(d.e.)} & {\footnotesize\color{gray}0,0009} & {\footnotesize\color{gray}0,0204} & {\footnotesize\color{gray}0,0076} & {\footnotesize\color{gray}0,0051} & {\footnotesize\color{gray}0,0081} & {\footnotesize\color{gray}0,0097} \\
+    \midrule
+    Dummy (mayoritaria) & 0,8137 & 0,0000 & 0,0000 & 0,4486 & 0,5000 & 0,1863 \\
+    Dummy (estratificada) & 0,7014 & 0,1897 & 0,1842 & 0,5020 & 0,5020 & 0,1870 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

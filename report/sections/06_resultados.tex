@@ -1,0 +1,152 @@
+% ---------------------------------------------------------------------
+% 6. Presentación de resultados
+% Rúbrica (3 pts): tablas y gráficos con título, ejes y leyendas;
+% Accuracy, Precision, Recall, F1 macro, AUC, matriz de confusión;
+% gráficos de métricas durante el entrenamiento; gráficos comparativos.
+% Tablas: report/tables/*.tex, generadas por report/scripts/make_tables.py
+% desde results/metrics.json (no se transcriben cifras a mano).
+% ---------------------------------------------------------------------
+\section{Presentación de resultados}
+\label{sec:resultados}
+
+Todos los resultados provienen de una única ejecución completa de \code{Notebook.ipynb} (\emph{Restart \& Run All}) con semilla 42, sin modo rápido, que tardó \num{1098} segundos (unos 18 minutos) en una CPU de 12 hilos con Python 3.14 y \texttt{scikit-learn} 1.9.1. Los modelos reciben una matriz de 524 columnas codificadas a partir de las 218 variables finales. Las tablas de esta sección se generaron automáticamente desde el archivo de métricas exportado por el notebook, con cuatro decimales; las figuras fueron producidas por el mismo notebook a 300~DPI. Esta sección presenta los resultados y la Sección~\ref{sec:analisis} los interpreta.
+
+\subsection{Desempeño en validación cruzada}
+\label{subsec:res_cv}
+
+La Tabla~\ref{tab:cv} resume el desempeño de los cinco modelos (con sus hiperparámetros ajustados) y de los dos clasificadores de referencia en la validación cruzada estratificada de 5 particiones sobre el entrenamiento, con el umbral por defecto de 0,5. En ROC-AUC, HGB obtuvo el valor medio más alto (0,7399), seguido muy de cerca por la SVM lineal (0,7385) y la regresión logística (0,7384); el Random Forest alcanzó 0,7299 y el árbol de decisión 0,6961. Las desviaciones estándar entre particiones (entre 0,0047 y 0,0083 en ROC-AUC) son del mismo orden que las diferencias entre los tres primeros modelos.
+
+\input{tables/tab_cv}
+
+Con el umbral de 0,5, las métricas que dependen del umbral muestran perfiles muy distintos: la SVM lineal calibrada logra la mayor \emph{accuracy} (0,8167) y \emph{precision} (0,5535), pero detecta apenas el 8,60\,\% de las viviendas victimizadas, mientras que los modelos con ponderación de clases (logística, árbol y HGB) superan el 66\,\% de \emph{recall} a costa de una \emph{precision} de entre 0,29 y 0,33. Este contraste motiva el ajuste del umbral (Sección~\ref{subsec:res_umbral}).
+
+\subsection{Gráficos de métricas durante el entrenamiento}
+\label{subsec:res_entrenamiento}
+
+La Figura~\ref{fig:learning} muestra las curvas de aprendizaje: el F1 macro (umbral 0,5) en entrenamiento y en validación al aumentar el tamaño del conjunto de entrenamiento desde \num{5951} hasta \num{29757} viviendas (validación cruzada de 3 particiones). Al mayor tamaño, la brecha entre entrenamiento y validación es de 0,3214 en Random Forest (0,9353 frente a 0,6139), 0,0563 en HGB (0,6677 frente a 0,6113), 0,0408 en el árbol (0,6021 frente a 0,5613), 0,0152 en la regresión logística (0,6208 frente a 0,6055) y 0,0027 en la SVM lineal (0,5190 frente a 0,5162). En todos los modelos la curva de validación es prácticamente plana en la segunda mitad del rango.
+
+\begin{figure}[H]
+  \centering
+  \figura[\linewidth]{train_01_learning_curves.png}
+  \caption{Curvas de aprendizaje: F1 macro (umbral 0,5) en entrenamiento y validación según el número de viviendas de entrenamiento (media $\pm$ 1 desviación estándar, validación cruzada de 3 particiones).}
+  \label{fig:learning}
+\end{figure}
+
+La Figura~\ref{fig:hgbloss} muestra la pérdida logística ponderada de HGB en cada iteración del \emph{boosting}, tanto en entrenamiento como en el 10\,\% de validación interna. La pérdida de validación alcanzó su mínimo (0,5972) en la iteración 267; como no mejoró en las 30 iteraciones siguientes, la detención temprana finalizó el entrenamiento con 297 árboles. En ese punto, la pérdida de entrenamiento (0,5606) seguía bajando mientras la de validación se mantenía estable (0,5974).
+
+\begin{figure}[H]
+  \centering
+  \figura[0.75\linewidth]{train_02_hgb_loss_curve.png}
+  \caption{Pérdida logística ponderada de entrenamiento y de validación interna (10\,\%) por iteración de HGB, con el mínimo de validación (iteración 267) y la detención temprana (297 iteraciones).}
+  \label{fig:hgbloss}
+\end{figure}
+
+\subsection{Ajuste de hiperparámetros}
+\label{subsec:res_tuning}
+
+La Tabla~\ref{tab:tuning} muestra el resultado de las búsquedas, evaluadas con validación cruzada interna de 3 particiones. Las cinco configuraciones encontradas superaron a la configuración base y fueron adoptadas. La mayor mejora la obtuvo el árbol de decisión (+0,0106 de ROC-AUC, al pasar a profundidad 9, criterio de entropía y hojas de al menos 200 viviendas); en los demás modelos la mejora fue de entre +0,0012 y +0,0022. La búsqueda favoreció configuraciones más regularizadas: un $C$ menor en la logística (0,0316) y en la SVM (0,01), hojas más grandes en el Random Forest (20) y árboles más pequeños con aprendizaje más lento en HGB (15 hojas, tasa de aprendizaje 0,03).
+
+\input{tables/tab_tuning}
+
+Para confirmar que la mejora no es un artefacto de las 3 particiones internas, la Tabla~\ref{tab:tuning_cv5} compara ambas configuraciones en la validación cruzada de 5 particiones. La ROC-AUC mejora en los cinco modelos, aunque solo en el árbol de decisión la mejora (+0,0091) supera la desviación estándar entre particiones. La Figura~\ref{fig:tuning} lo resume gráficamente.
+
+\input{tables/tab_tuning_cv5}
+
+\begin{figure}[H]
+  \centering
+  \figura[0.75\linewidth]{tune_01_before_after.png}
+  \caption{ROC-AUC en validación cruzada antes y después del ajuste de hiperparámetros, por modelo.}
+  \label{fig:tuning}
+\end{figure}
+
+\subsection{Selección del umbral de decisión}
+\label{subsec:res_umbral}
+
+La Tabla~\ref{tab:umbral} y la Figura~\ref{fig:umbral} muestran el umbral $t^{*}$ que maximiza el F1 macro sobre las probabilidades \emph{out-of-fold} del entrenamiento. Los cuatro modelos entrenados con ponderación de clases dentro de la pérdida obtuvieron umbrales mayores que 0,5 (0,53 en Random Forest; 0,62 en logística y HGB; 0,63 en el árbol), mientras que la SVM calibrada obtuvo un umbral mucho menor (0,26). La ganancia de F1 macro al pasar de 0,5 a $t^{*}$ va desde +0,0024 en Random Forest hasta +0,1166 en la SVM. Con $t^{*}$, los F1 macro de la logística (0,6399), la SVM (0,6396) y HGB (0,6374) quedan a menos de 0,003 entre sí.
+
+\input{tables/tab_umbral}
+
+\begin{figure}[H]
+  \centering
+  \figura[0.8\linewidth]{train_04_threshold_curves.png}
+  \caption{F1 macro \emph{out-of-fold} en función del umbral de decisión, con el umbral óptimo $t^{*}$ marcado para cada modelo.}
+  \label{fig:umbral}
+\end{figure}
+
+\subsection{Evaluación final en el conjunto de prueba}
+\label{subsec:res_test}
+
+Con hiperparámetros, umbral y mejor modelo ya fijados, cada modelo se reentrenó sobre las \num{44636} viviendas de entrenamiento y se evaluó una sola vez sobre las \num{11160} de prueba (\num{9081} no victimizadas y \num{2079} victimizadas). La Tabla~\ref{tab:test_t05} presenta las métricas con el umbral por defecto y la Tabla~\ref{tab:test_tstar} con el umbral óptimo de cada modelo.
+
+\input{tables/tab_test_t05}
+
+\input{tables/tab_test_tstar}
+
+Con $t^{*}$, HGB obtuvo el mayor F1 macro (0,6360), la mayor \emph{accuracy} (0,7654) y la mayor \emph{precision} (0,3890) de los cinco modelos; la SVM lineal, el mayor \emph{recall} (0,4767), la mayor ROC-AUC (0,7373) y la mayor PR-AUC (0,3985, prácticamente igual a la de la logística). En ROC-AUC, la SVM (0,7373), la logística (0,7372) y HGB (0,7362) quedan a menos de 0,0011 entre sí. El clasificador que siempre predice la clase mayoritaria obtiene una \emph{accuracy} de 0,8137, superior a la de todos los modelos, pero un F1 macro de 0,4486 y un \emph{recall} nulo.
+
+La Figura~\ref{fig:roc_pr} presenta las curvas ROC y \emph{precision}-\emph{recall} en prueba. Las curvas de la logística, la SVM y HGB prácticamente se superponen; la del árbol queda claramente por debajo.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\linewidth}
+    \centering
+    \figura[\linewidth]{test_01_roc_curves.png}
+    \caption{Curvas ROC.}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}
+    \centering
+    \figura[\linewidth]{test_02_pr_curves.png}
+    \caption{Curvas \emph{precision}-\emph{recall}.}
+  \end{subfigure}
+  \caption{Curvas ROC y \emph{precision}-\emph{recall} de los cinco modelos en el conjunto de prueba; la línea base de la curva \emph{precision}-\emph{recall} es la prevalencia de prueba (0,1863).}
+  \label{fig:roc_pr}
+\end{figure}
+
+\paragraph{Matrices de confusión.} La Tabla~\ref{tab:confusion} reúne las matrices de confusión de todos los modelos con ambos umbrales, y la Figura~\ref{fig:confusion} las muestra con $t^{*}$ y porcentajes por fila. Para el modelo seleccionado, HGB, la matriz con $t^{*}=0{,}62$ es:
+\begin{center}
+  \small
+  \begin{tabular}{@{}l c c@{}}
+    \toprule
+     & \textbf{Predicho: no victimizada} & \textbf{Predicho: victimizada} \\
+    \midrule
+    \textbf{Real: no victimizada} (\num{9081}) & VN $=$ \num{7598} (83,7\,\%) & FP $=$ \num{1483} (16,3\,\%) \\
+    \textbf{Real: victimizada} (\num{2079})    & FN $=$ \num{1135} (54,6\,\%) & VP $=$ \num{944} (45,4\,\%) \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+Con el umbral de 0,5, la misma matriz era VN $=$ \num{6104}, FP $=$ \num{2977}, FN $=$ \num{684} y VP $=$ \num{1395}.
+
+\input{tables/tab_confusion}
+
+\begin{figure}[H]
+  \centering
+  \figura[\linewidth]{test_03_confusion_matrices.png}
+  \caption{Matrices de confusión en el conjunto de prueba con el umbral óptimo $t^{*}$ de cada modelo (conteos y porcentaje por fila real), incluido el clasificador aleatorio estratificado como referencia.}
+  \label{fig:confusion}
+\end{figure}
+
+\subsection{Gráficos comparativos}
+\label{subsec:res_comparativos}
+
+La Figura~\ref{fig:comparacion} compara las cinco métricas exigidas por modelo en prueba con $t^{*}$, y la Figura~\ref{fig:heatmap} presenta la misma información como mapa de calor con los valores anotados. Finalmente, la Figura~\ref{fig:calibracion} muestra las curvas de calibración: la fracción observada de viviendas victimizadas en cada decil de probabilidad predicha. La curva de la SVM calibrada sigue de cerca la diagonal, aunque la probabilidad media de su decil superior no alcanza 0,5; las de los cuatro modelos con ponderación de clases quedan sistemáticamente bajo la diagonal.
+
+\begin{figure}[H]
+  \centering
+  \figura[0.9\linewidth]{test_04_metrics_comparison.png}
+  \caption{Comparación de Accuracy, Precision, Recall, F1 macro y ROC-AUC por modelo en el conjunto de prueba (umbral $t^{*}$), con el clasificador aleatorio estratificado como referencia.}
+  \label{fig:comparacion}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \figura[0.8\linewidth]{test_05_metrics_heatmap.png}
+  \caption{Mapa de calor modelo $\times$ métrica en el conjunto de prueba (umbral $t^{*}$), con los valores anotados.}
+  \label{fig:heatmap}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \figura[0.62\linewidth]{test_06_calibration.png}
+  \caption{Curvas de calibración en el conjunto de prueba: fracción observada de viviendas victimizadas frente a la probabilidad media predicha, por decil.}
+  \label{fig:calibracion}
+\end{figure}

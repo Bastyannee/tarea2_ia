@@ -1,0 +1,262 @@
+% ---------------------------------------------------------------------
+% Fuentes oficiales (INE)
+% ---------------------------------------------------------------------
+@dataset{ine2025enusc,
+  author    = {{Instituto Nacional de Estadísticas}},
+  title     = {Base de datos de la Encuesta Nacional Urbana de Seguridad Ciudadana ({ENUSC}) 2025},
+  year      = {2025},
+  type      = {Conjunto de datos, formato CSV},
+  publisher = {Instituto Nacional de Estadísticas},
+  location  = {Santiago, Chile},
+  url       = {https://www.ine.gob.cl/docs/default-source/seguridad-ciudadana/bbdd/2025/base-de-datos---enusc-2025a0eee586a4154d18b91faf4d1b553658.csv?sfvrsn=abfba8c6_5&download=true}
+}
+
+% Nota: el enunciado cita este manual con año 2025, pero la portada del PDF
+% (docs/manual_enusc_2008_2025.pdf) indica "Julio 2026". Se usa la fecha del documento.
+@manual{ine2026manual,
+  author       = {{Instituto Nacional de Estadísticas} and {Subsecretaría de Prevención del Delito}},
+  title        = {Manual de usuario y diccionario de variables de base de datos interanual {ENUSC} 2008--2025},
+  year         = {2026},
+  month        = {7},
+  organization = {Instituto Nacional de Estadísticas},
+  location     = {Santiago, Chile},
+  url          = {https://www.ine.gob.cl/docs/default-source/seguridad-ciudadana/manuales/2025/manual-de-usuario-de-bd-interanual---enusc-2008-2025.pdf?sfvrsn=883dd41a_4}
+}
+
+@article{kish1949,
+  author  = {Kish, Leslie},
+  title   = {A procedure for objective respondent selection within the household},
+  journal = {Journal of the American Statistical Association},
+  year    = {1949},
+  volume  = {44},
+  number  = {247},
+  pages   = {380--387},
+  doi     = {10.1080/01621459.1949.10483314}
+}
+
+% ---------------------------------------------------------------------
+% Herramientas y textos generales
+% ---------------------------------------------------------------------
+@article{pedregosa2011,
+  author  = {Pedregosa, Fabian and Varoquaux, Gaël and Gramfort, Alexandre and Michel, Vincent and Thirion, Bertrand and Grisel, Olivier and Blondel, Mathieu and Prettenhofer, Peter and Weiss, Ron and Dubourg, Vincent and Vanderplas, Jake and Passos, Alexandre and Cournapeau, David and Brucher, Matthieu and Perrot, Matthieu and Duchesnay, Édouard},
+  title   = {Scikit-learn: Machine learning in {P}ython},
+  journal = {Journal of Machine Learning Research},
+  year    = {2011},
+  volume  = {12},
+  pages   = {2825--2830}
+}
+
+@book{hastie2009,
+  author    = {Hastie, Trevor and Tibshirani, Robert and Friedman, Jerome},
+  title     = {The Elements of Statistical Learning: Data Mining, Inference, and Prediction},
+  edition   = {2},
+  year      = {2009},
+  publisher = {Springer},
+  location  = {New York},
+  doi       = {10.1007/978-0-387-84858-7}
+}
+
+% ---------------------------------------------------------------------
+% Literatura base de los 5 modelos
+% ---------------------------------------------------------------------
+@article{cox1958,
+  author  = {Cox, David R.},
+  title   = {The regression analysis of binary sequences},
+  journal = {Journal of the Royal Statistical Society: Series B (Methodological)},
+  year    = {1958},
+  volume  = {20},
+  number  = {2},
+  pages   = {215--242},
+  doi     = {10.1111/j.2517-6161.1958.tb00292.x}
+}
+
+@book{breiman1984,
+  author    = {Breiman, Leo and Friedman, Jerome H. and Olshen, Richard A. and Stone, Charles J.},
+  title     = {Classification and Regression Trees},
+  year      = {1984},
+  publisher = {Wadsworth},
+  location  = {Belmont, CA}
+}
+
+@article{breiman2001,
+  author  = {Breiman, Leo},
+  title   = {Random forests},
+  journal = {Machine Learning},
+  year    = {2001},
+  volume  = {45},
+  number  = {1},
+  pages   = {5--32},
+  doi     = {10.1023/A:1010933404324}
+}
+
+@article{friedman2001,
+  author  = {Friedman, Jerome H.},
+  title   = {Greedy function approximation: A gradient boosting machine},
+  journal = {The Annals of Statistics},
+  year    = {2001},
+  volume  = {29},
+  number  = {5},
+  pages   = {1189--1232},
+  doi     = {10.1214/aos/1013203451}
+}
+
+@inproceedings{ke2017,
+  author    = {Ke, Guolin and Meng, Qi and Finley, Thomas and Wang, Taifeng and Chen, Wei and Ma, Weidong and Ye, Qiwei and Liu, Tie-Yan},
+  title     = {{LightGBM}: A highly efficient gradient boosting decision tree},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {30},
+  year      = {2017},
+  pages     = {3146--3154}
+}
+
+@article{cortes1995,
+  author  = {Cortes, Corinna and Vapnik, Vladimir},
+  title   = {Support-vector networks},
+  journal = {Machine Learning},
+  year    = {1995},
+  volume  = {20},
+  number  = {3},
+  pages   = {273--297},
+  doi     = {10.1007/BF00994018}
+}
+
+@article{fan2008,
+  author  = {Fan, Rong-En and Chang, Kai-Wei and Hsieh, Cho-Jui and Wang, Xiang-Rui and Lin, Chih-Jen},
+  title   = {{LIBLINEAR}: A library for large linear classification},
+  journal = {Journal of Machine Learning Research},
+  year    = {2008},
+  volume  = {9},
+  pages   = {1871--1874}
+}
+
+@incollection{platt1999,
+  author    = {Platt, John C.},
+  title     = {Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods},
+  booktitle = {Advances in Large Margin Classifiers},
+  editor    = {Smola, Alexander J. and Bartlett, Peter and Schölkopf, Bernhard and Schuurmans, Dale},
+  publisher = {MIT Press},
+  location  = {Cambridge, MA},
+  year      = {1999},
+  pages     = {61--74}
+}
+
+% ---------------------------------------------------------------------
+% Metodología: validación, tuning, desbalance, métricas, fuga
+% ---------------------------------------------------------------------
+@inproceedings{kohavi1995,
+  author    = {Kohavi, Ron},
+  title     = {A study of cross-validation and bootstrap for accuracy estimation and model selection},
+  booktitle = {Proceedings of the 14th International Joint Conference on Artificial Intelligence},
+  volume    = {2},
+  year      = {1995},
+  pages     = {1137--1143}
+}
+
+@article{bergstra2012,
+  author  = {Bergstra, James and Bengio, Yoshua},
+  title   = {Random search for hyper-parameter optimization},
+  journal = {Journal of Machine Learning Research},
+  year    = {2012},
+  volume  = {13},
+  pages   = {281--305}
+}
+
+@article{he2009,
+  author  = {He, Haibo and Garcia, Edwardo A.},
+  title   = {Learning from imbalanced data},
+  journal = {IEEE Transactions on Knowledge and Data Engineering},
+  year    = {2009},
+  volume  = {21},
+  number  = {9},
+  pages   = {1263--1284},
+  doi     = {10.1109/TKDE.2008.239}
+}
+
+@inproceedings{lipton2014,
+  author    = {Lipton, Zachary C. and Elkan, Charles and Naryanaswamy, Balakrishnan},
+  title     = {Optimal thresholding of classifiers to maximize {F1} measure},
+  booktitle = {Machine Learning and Knowledge Discovery in Databases (ECML PKDD 2014)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {8725},
+  publisher = {Springer},
+  year      = {2014},
+  pages     = {225--239},
+  doi       = {10.1007/978-3-662-44851-9_15}
+}
+
+@article{fawcett2006,
+  author  = {Fawcett, Tom},
+  title   = {An introduction to {ROC} analysis},
+  journal = {Pattern Recognition Letters},
+  year    = {2006},
+  volume  = {27},
+  number  = {8},
+  pages   = {861--874},
+  doi     = {10.1016/j.patrec.2005.10.010}
+}
+
+@article{saito2015,
+  author  = {Saito, Takaya and Rehmsmeier, Marc},
+  title   = {The precision-recall plot is more informative than the {ROC} plot when evaluating binary classifiers on imbalanced datasets},
+  journal = {PLoS ONE},
+  year    = {2015},
+  volume  = {10},
+  number  = {3},
+  pages   = {e0118432},
+  doi     = {10.1371/journal.pone.0118432}
+}
+
+@article{kaufman2012,
+  author  = {Kaufman, Shachar and Rosset, Saharon and Perlich, Claudia and Stitelman, Ori},
+  title   = {Leakage in data mining: Formulation, detection, and avoidance},
+  journal = {ACM Transactions on Knowledge Discovery from Data},
+  year    = {2012},
+  volume  = {6},
+  number  = {4},
+  pages   = {15:1--15:21},
+  doi     = {10.1145/2382577.2382579}
+}
+
+@article{micci2001,
+  author  = {Micci-Barreca, Daniele},
+  title   = {A preprocessing scheme for high-cardinality categorical attributes in classification and prediction problems},
+  journal = {ACM SIGKDD Explorations Newsletter},
+  year    = {2001},
+  volume  = {3},
+  number  = {1},
+  pages   = {27--32},
+  doi     = {10.1145/507533.507538}
+}
+
+@article{wilson1927,
+  author  = {Wilson, Edwin B.},
+  title   = {Probable inference, the law of succession, and statistical inference},
+  journal = {Journal of the American Statistical Association},
+  year    = {1927},
+  volume  = {22},
+  number  = {158},
+  pages   = {209--212},
+  doi     = {10.1080/01621459.1927.10502953}
+}
+
+@article{hanley1982,
+  author  = {Hanley, James A. and McNeil, Barbara J.},
+  title   = {The meaning and use of the area under a receiver operating characteristic ({ROC}) curve},
+  journal = {Radiology},
+  year    = {1982},
+  volume  = {143},
+  number  = {1},
+  pages   = {29--36},
+  doi     = {10.1148/radiology.143.1.7063747}
+}
+
+@article{king2001,
+  author  = {King, Gary and Zeng, Langche},
+  title   = {Logistic regression in rare events data},
+  journal = {Political Analysis},
+  year    = {2001},
+  volume  = {9},
+  number  = {2},
+  pages   = {137--163},
+  doi     = {10.1093/oxfordjournals.pan.a004868}
+}

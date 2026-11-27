@@ -1,0 +1,140 @@
+% ---------------------------------------------------------------------
+% 7. Análisis de resultados y benchmarking
+% Rúbrica (5 pts): interpretar cada métrica y las matrices de confusión;
+% comparar con evidencia; argumentar por qué gana el mejor modelo;
+% considerar el desbalance. Cifras: results/metrics.json.
+% ---------------------------------------------------------------------
+\section{Análisis de resultados y \emph{benchmarking}}
+\label{sec:analisis}
+
+\subsection{Interpretación de las métricas}
+\label{subsec:interp_metricas}
+
+\paragraph{Accuracy.} Ningún modelo supera la \emph{accuracy} del clasificador trivial que siempre predice ``no victimizada'' (0,8137 en prueba). No es un fracaso de los modelos, sino la consecuencia directa del desbalance: con un 81,4\,\% de viviendas no victimizadas, cualquier modelo que intente detectar la clase minoritaria cometerá falsos positivos que bajan la \emph{accuracy} por debajo de ese piso. La SVM con umbral 0,5 lo ilustra: alcanza la mayor \emph{accuracy} de todos los modelos (0,8194) precisamente porque casi nunca predice la clase positiva (330 predicciones positivas en \num{11160} viviendas). Por esta razón la \emph{accuracy} no se usó para seleccionar modelos.
+
+\paragraph{Precision y Recall.} Con su umbral óptimo, HGB detecta el 45,4\,\% de las viviendas victimizadas (\emph{recall} 0,4541), y de las viviendas que señala como victimizadas, el 38,9\,\% efectivamente lo fue (\emph{precision} 0,3890). Esta \emph{precision} debe leerse frente a la prevalencia de 18,6\,\%: entre las viviendas señaladas por el modelo, la proporción de victimizadas es 2,09 veces la de la población muestral. Para un instrumento de focalización, esto significa que priorizar las viviendas señaladas duplica la probabilidad de llegar a un hogar victimizado respecto de elegirlos al azar.
+
+\paragraph{F1-Score macro.} Promedia el F1 de ambas clases y, por lo tanto, castiga a quien ignora la minoritaria: el clasificador trivial obtiene 0,4486 pese a su alta \emph{accuracy}, y el aleatorio estratificado 0,5051. Los cinco modelos con $t^{*}$ quedan entre 0,6031 (árbol) y 0,6360 (HGB), es decir, entre 0,10 y 0,13 puntos sobre el azar estratificado.
+
+\paragraph{ROC-AUC.} Un valor de 0,7362 para HGB significa que, al tomar al azar una vivienda victimizada y otra no victimizada, el modelo asigna mayor probabilidad a la victimizada en aproximadamente el 74\,\% de los casos \parencite{fawcett2006}. El valor es moderado, pero debe contrastarse con la mejor variable individual, cuya ROC-AUC univariada era 0,6465 (Sección~\ref{subsec:eda}): la combinación multivariada aporta cerca de 0,09 puntos sobre la mejor señal aislada, lo que confirma que el problema se resuelve sumando muchas señales débiles.
+
+\paragraph{PR-AUC.} La línea base de la curva \emph{precision}-\emph{recall} es la prevalencia (0,1863). Las PR-AUC de la logística, la SVM y HGB (entre 0,3944 y 0,3985) son unas 2,1 veces esa línea base, y la del árbol (0,3295) 1,77 veces. Esta métrica es más exigente que la ROC-AUC con clases desbalanceadas \parencite{saito2015} y confirma el mismo orden entre familias.
+
+\subsection{Desbalance de clases y compromiso entre errores}
+\label{subsec:desbalance}
+
+La prevalencia de la clase positiva es 18,63\,\% en la muestra y 21,91\,\% al expandir con el factor de hogares (Sección~\ref{subsec:eda}). El trabajo abordó este desbalance con dos mecanismos complementarios, cuyos efectos se distinguen claramente en los resultados.
+
+\paragraph{Ponderación de clases y calibración.} La ponderación (Ecuación~\ref{eq:pesos}) multiplica por aproximadamente $n_0/n_1 \approx 4{,}37$ el peso de cada vivienda victimizada. En un modelo probabilístico, esto equivale aproximadamente a multiplicar las chances (\emph{odds}) predichas por ese factor \parencite{king2001}, de modo que las probabilidades quedan sobreestimadas respecto de la frecuencia real. Las curvas de calibración lo confirman (Figura~\ref{fig:calibracion}): los cuatro modelos ponderados quedan bajo la diagonal. La SVM, en cambio, recibe sus probabilidades de la calibración de Platt, ajustada sobre datos no ponderados, y por eso sigue la diagonal. Esto explica la diferencia de umbrales óptimos: una probabilidad calibrada de 0,26 (el $t^{*}$ de la SVM) corresponde, al multiplicar sus chances por 4,37, a una probabilidad ponderada cercana a 0,61, muy próxima al $t^{*}$ de 0,62 de la logística y HGB. Los umbrales distintos expresan, por lo tanto, una regla de decisión equivalente sobre escalas de probabilidad distintas.
+
+\paragraph{Compromiso entre falsos positivos y falsos negativos.} Mover el umbral no cambia el orden de las probabilidades (la ROC-AUC de HGB es 0,7362 con cualquier umbral), pero sí el tipo de error que se comete. En HGB, al pasar de 0,5 a $t^{*}=0{,}62$ (Tabla~\ref{tab:confusion}):
+\begin{itemize}
+  \item los falsos positivos bajan en \num{1494} (de \num{2977} a \num{1483}) y la especificidad sube de 0,6722 a 0,8367;
+  \item a cambio, 451 viviendas victimizadas dejan de detectarse: los falsos negativos suben de 684 a \num{1135} y el \emph{recall} baja de 0,6710 a 0,4541;
+  \item el modelo pasa de señalar \num{4372} viviendas (39,2\,\% de la prueba) a \num{2427} (21,7\,\%), cifra cercana a la prevalencia real, y la \emph{precision} sube de 0,3191 a 0,3890;
+  \item por cada vivienda victimizada correctamente detectada, el número de falsas alarmas baja de 2,13 a 1,57.
+\end{itemize}
+El resultado neto es un aumento del F1 macro de 0,6009 a 0,6360 y de la \emph{accuracy} de 0,6720 a 0,7654. El $t^{*}$ maximiza el F1 macro porque esta métrica da igual peso a ambas clases; si el costo real de no detectar una vivienda victimizada fuera mucho mayor que el de una falsa alarma (por ejemplo, en una intervención preventiva barata), convendría un umbral menor, más cercano a 0,5. La elección del umbral es, en último término, una decisión de política pública y no solo estadística.
+
+El caso de la SVM es el inverso: con 0,5 detecta solo el 9,5\,\% de las victimizadas, y bajar el umbral a 0,26 eleva el \emph{recall} a 47,7\,\% y el F1 macro de 0,5312 a 0,6332. Random Forest es el modelo menos sensible al umbral ($t^{*}=0{,}53$, ganancia de F1 de solo +0,0024): con el umbral por defecto ya estaba prácticamente en su óptimo.
+
+\subsection{Interpretación de las matrices de confusión}
+\label{subsec:interp_confusion}
+
+Las matrices con $t^{*}$ (Figura~\ref{fig:confusion}) comparten una estructura: entre 80,8\,\% y 83,7\,\% de las viviendas no victimizadas se clasifican correctamente, mientras que solo entre 42,2\,\% y 47,7\,\% de las victimizadas se detectan. Es decir, todos los modelos encuentran más fácil reconocer a quien \emph{no} fue victimizado. Esto es coherente con la naturaleza del fenómeno: la victimización depende en gran medida de factores circunstanciales (estar en el lugar y momento del delito) que ninguna variable de perfil o entorno puede capturar, de modo que muchas viviendas victimizadas tienen perfiles indistinguibles de las no victimizadas.
+
+Entre los modelos, HGB tiene la combinación más conservadora (menos falsos positivos: \num{1483}; mayor especificidad: 83,7\,\%), y la SVM la más sensible (más verdaderos positivos: 991; menos falsos negativos: \num{1088}), con la logística entre ambas. El árbol de decisión es peor en ambas dimensiones: más falsos positivos (\num{1742}) y más falsos negativos (\num{1202}) que cualquier otro modelo. La matriz del clasificador aleatorio estratificado (\num{396} verdaderos positivos, 19,0\,\% de \emph{recall}) muestra lo que se obtiene sin información: HGB detecta 2,4 veces más viviendas victimizadas con menos falsas alarmas.
+
+\subsection{Comparación de modelos y estabilidad}
+\label{subsec:benchmarking}
+
+La Figura~\ref{fig:boxplots} muestra la distribución de ROC-AUC y F1 macro en las 5 particiones de validación cruzada, y la Tabla~\ref{tab:ranking} resume el ranking. Se distinguen tres grupos:
+\begin{enumerate}
+  \item \textbf{HGB, regresión logística y SVM lineal} (ROC-AUC CV entre 0,7384 y 0,7399): desempeño prácticamente equivalente.
+  \item \textbf{Random Forest} (0,7299): sistemáticamente un escalón por debajo, con una brecha de unos 0,01 puntos.
+  \item \textbf{Árbol de decisión} (0,6961): claramente inferior, unos 0,04 puntos por debajo del primer grupo.
+\end{enumerate}
+La estabilidad es alta en todos: la desviación estándar de ROC-AUC entre particiones va de 0,0047 (árbol) a 0,0083 (logística), y el orden es consistente entre particiones: la primera partición es la más fácil para los cinco modelos, y Random Forest queda cuarto y el árbol quinto en las cinco. Lo que varía de una partición a otra es el orden interno del primer grupo: HGB es primero en cuatro particiones y la SVM en la restante.
+
+\begin{figure}[H]
+  \centering
+  \figura[0.85\linewidth]{train_03_cv_boxplots.png}
+  \caption{Distribución de ROC-AUC y F1 macro en las 5 particiones de validación cruzada por modelo, con el clasificador aleatorio estratificado como referencia.}
+  \label{fig:boxplots}
+\end{figure}
+
+\input{tables/tab_ranking}
+
+\subsection{Selección del mejor modelo y discrepancia en prueba}
+\label{subsec:mejor}
+
+Siguiendo el criterio fijado antes de evaluar en prueba (Sección~\ref{subsec:entrenamiento}), se seleccionó \textbf{HGB} por tener la mayor ROC-AUC media en validación cruzada (0,7399 $\pm$ 0,0067). Su ventaja sobre la SVM (0,0014) y la logística (0,0015) es pequeña frente a la variabilidad entre particiones, pero es consistente: al comparar partición por partición, HGB supera a ambos modelos lineales en 4 de las 5 particiones.
+
+En el conjunto de prueba el orden de los tres primeros se invierte parcialmente: SVM (0,7373), logística (0,7372) y HGB (0,7362). Esta discrepancia no invalida la selección, por tres razones:
+\begin{itemize}
+  \item \textbf{La diferencia es menor que la incertidumbre de la estimación.} Las tres ROC-AUC difieren en menos de 0,0011. Con \num{2079} viviendas victimizadas y \num{9081} no victimizadas en prueba, el error estándar aproximado de una ROC-AUC de 0,736 es de 0,0066 según la fórmula de \textcite{hanley1982}, seis veces mayor que la diferencia observada. Ambas ordenaciones son compatibles con modelos de igual desempeño real.
+  \item \textbf{Cambiar de modelo mirando la prueba sería sobreajustar a la prueba.} El conjunto de prueba se reservó para \emph{confirmar} una decisión, no para tomarla. Re-seleccionar después de verlo convertiría la prueba en otro conjunto de validación y su estimación dejaría de ser insesgada.
+  \item \textbf{HGB es el mejor en las métricas de decisión.} En prueba y con $t^{*}$, HGB obtiene el mayor F1 macro (0,6360), la mayor \emph{accuracy} (0,7654) y la mayor \emph{precision} (0,3890) de los cinco modelos, y su ROC-AUC en prueba (0,7362) queda a solo 0,0037 de su valor en validación cruzada, lo que indica que no hubo sobreajuste en la selección.
+\end{itemize}
+
+\paragraph{Por qué HGB obtuvo mejores resultados.} Su ventaja se explica por las propiedades descritas en la Sección~\ref{subsec:hgb}. Primero, al construir árboles de forma secuencial, captura no linealidades e interacciones (por ejemplo, que el efecto de tener vehículo dependa de la comuna) que los modelos lineales solo representan como efectos aditivos. Segundo, maneja de forma nativa los faltantes estructurales del cuestionario y es insensible a la escala de las variables ordinales, lo que hace irrelevante el supuesto de monotonía de los códigos Likert. Tercero, la detención temprana y la regularización elegida en el ajuste (15 hojas, tasa de aprendizaje 0,03) controlan su varianza: su brecha entre entrenamiento y validación (0,0563 en F1 macro) es moderada.
+
+Sin embargo, la ventaja es pequeña, y eso también es un hallazgo. Que dos modelos lineales queden a 0,0015 de HGB indica que la mayor parte de la señal disponible es aproximadamente aditiva en los \emph{log-odds}. Las curvas de aprendizaje (Figura~\ref{fig:learning}) apoyan esta lectura: entre unas \num{12000} y unas \num{30000} viviendas de entrenamiento, el F1 macro de validación cambia en menos de 0,01 en HGB ($-0{,}0029$), Random Forest ($+0{,}0022$) y la logística ($+0{,}0085$), por lo que más datos del mismo tipo difícilmente mejorarían de forma sustancial el desempeño; el límite está en la información que contienen las variables, no en la capacidad de los modelos.
+
+\paragraph{Por qué Random Forest y el árbol quedaron atrás.} El Random Forest presenta la mayor brecha entre entrenamiento y validación (0,3214): sus árboles profundos memorizan el entrenamiento y, aunque el promedio reduce la varianza, con señales tan débiles el ruido memorizado domina. El árbol único sufre el problema opuesto: una sola partición jerárquica de profundidad 9 no puede representar el efecto acumulado de decenas de variables débiles, que es justamente lo que el EDA mostró como estructura del problema. Su curva ROC escalonada (Figura~\ref{fig:roc_pr}) refleja además que solo puede producir tantas probabilidades distintas como hojas tiene.
+
+\subsection{Eficiencia computacional}
+\label{subsec:eficiencia}
+
+La Tabla~\ref{tab:tiempos} y la Figura~\ref{fig:fittime} resumen los costos. El ajuste final sobre todo el entrenamiento tomó 2,91 segundos en el árbol, 5,89 en la logística, 8,91 en HGB, 14,30 en la SVM calibrada (que entrena tres SVM internas) y 16,25 en Random Forest; la predicción de las \num{11160} viviendas de prueba tomó menos de 0,26 segundos en todos los modelos. Los tiempos de validación cruzada no son directamente comparables con los del ajuste final, porque las particiones se ejecutan en paralelo y compiten por los mismos núcleos. En términos de costo-beneficio, la regresión logística ofrece prácticamente el mismo desempeño que HGB con dos tercios de su tiempo de ajuste y coeficientes directamente interpretables; HGB se justifica por su leve ventaja consistente y por no depender de supuestos de linealidad.
+
+\input{tables/tab_tiempos}
+
+\begin{figure}[H]
+  \centering
+  \figura[0.7\linewidth]{bench_01_fit_time.png}
+  \caption{Tiempo medio de entrenamiento por modelo en validación cruzada (escala logarítmica).}
+  \label{fig:fittime}
+\end{figure}
+
+\subsection{Interpretación: variables más influyentes}
+\label{subsec:interpretacion}
+
+\paragraph{Importancia por permutación (HGB).} La Figura~\ref{fig:permimp} y la Tabla~\ref{tab:permutacion} muestran cuánto cae la ROC-AUC de HGB en prueba al permutar al azar cada variable original, lo que rompe su relación con el objetivo. Destacan cinco variables:
+\begin{enumerate}
+  \item \code{FILTRO_VEHIC} (0,0163): la tenencia de vehículo es la variable más importante. Es coherente con la definición del objetivo: dos de los siete DMCS (robo o hurto de vehículo y robo o hurto desde vehículo) solo pueden ocurrirle a un hogar con vehículo, que además tuvo una tasa de 22,6\,\% frente a 13,0\,\% (Sección~\ref{subsec:eda}).
+  \item \code{enc_rpc} (0,0133): la comuna, que resume la heterogeneidad territorial observada en el EDA (tasas regionales entre 3,1\,\% y 26,6\,\%).
+  \item \code{P_INCIVILIDADES_6} (0,0057): la frecuencia percibida de la incivilidad con mayor ROC-AUC univariada, cuya tasa asociada se triplica entre los códigos extremos.
+  \item \code{P_DELITO_PRONOSTICO__1} (0,0049): la percepción de que se será víctima de un delito, variable cuyo patrón de faltantes depende de la exposición declarada al delito (\code{P_EXPOS_DELITO}).
+  \item \code{P_AUMENTO_BARRIO} (0,0044): la percepción de aumento de la delincuencia en el barrio.
+\end{enumerate}
+Las importancias son pequeñas en valor absoluto: solo 17 de las 218 variables provocan una caída mayor que 0,001 y la suma de todas es 0,0750. Como permutar una variable deja intactas las variables correlacionadas con ella, parte de la señal de cada bloque (por ejemplo, las distintas incivilidades) se reparte entre sus integrantes, lo que reduce la importancia individual de cada una.
+
+\begin{figure}[H]
+  \centering
+  \figura[0.85\linewidth]{interp_01_permutation_importance.png}
+  \caption{Las 20 variables con mayor importancia por permutación en HGB (caída media de ROC-AUC en prueba $\pm$ 1 desviación estándar, 5 repeticiones).}
+  \label{fig:permimp}
+\end{figure}
+
+\input{tables/tab_permutacion}
+
+\paragraph{Coeficientes de la regresión logística.} La Tabla~\ref{tab:coeficientes} y la Figura~\ref{fig:coefs} ofrecen un contraste lineal. Coinciden con HGB en las dos variables principales: la comuna codificada (\code{rpc__enc_rpc}, $+0{,}8751$, en escala de tasa entre 0 y 1) y la tenencia de vehículo (\code{bin__FILTRO_VEHIC}, $+0{,}5631$), a la que se suman indicadores de uso de vehículo (\code{SCREEN_USO_VEHICULO__3}, \code{SCREEN_P_VEHI_DETA__*}). El coeficiente más negativo corresponde a la región de Magallanes (\code{nom__enc_region_12}, $-0{,}7688$) y aparece también Aysén (\code{enc_region_11}, $-0{,}2051$), las dos regiones con menores tasas en el EDA. A diferencia de HGB, las variables de incivilidades y percepción del barrio no figuran entre los coeficientes más grandes; una explicación compatible con el EDA es que forman bloques fuertemente correlacionados (Figura~\ref{fig:eda03}) y la regularización $L_2$ reparte el efecto entre muchas variables con coeficientes moderados. Algunas medidas de seguridad adoptadas tienen coeficientes positivos (\code{ADOPTADAS_PROTECCION}, $+0{,}3954$; \code{ADOPTADAS_SEGURO}, $+0{,}3259$), lo que es compatible con la hipótesis de causalidad inversa que se evalúa a continuación. Estos coeficientes describen asociaciones condicionales y no efectos causales.
+
+\begin{figure}[H]
+  \centering
+  \figura[0.85\linewidth]{interp_02_logreg_coefficients.png}
+  \caption{Coeficientes más positivos y más negativos de la regresión logística sobre las columnas codificadas.}
+  \label{fig:coefs}
+\end{figure}
+
+\input{tables/tab_coeficientes}
+
+\subsection{Análisis de sensibilidad: medidas de seguridad adoptadas}
+\label{subsec:sensibilidad}
+
+Las 14 variables de medidas de seguridad adoptadas por el hogar (\code{ADOPTADAS_*}) y por los vecinos (\code{VECINOS_ADOPTADAS_*}) se conservaron porque el enunciado las considera predictores válidos, pero podrían inflar el desempeño por causalidad inversa: un hogar puede instalar rejas o contratar un seguro \emph{después} de ser victimizado, y en ese caso la variable sería en parte una consecuencia del objetivo. Para medir este riesgo, HGB se reentrenó sin esas 14 variables con el mismo protocolo completo: validación cruzada, umbral propio ($t^{*}=0{,}63$) y una única evaluación en prueba (Tabla~\ref{tab:sensibilidad}).
+
+\input{tables/tab_sensibilidad}
+
+El desempeño prácticamente no cambia: la ROC-AUC en validación cruzada baja 0,0009, la ROC-AUC en prueba sube 0,0003, la PR-AUC en prueba baja 0,0009 y el F1 macro a $t^{*}$ sube 0,0018. Todas estas variaciones son mucho menores que la desviación estándar entre particiones (0,0067) y tienen signos mixtos. Coherentemente, en la importancia por permutación del modelo completo ninguna de estas variables alcanza 0,0005 de caída de ROC-AUC. Se concluye que \textbf{las medidas adoptadas no inflan el desempeño}: aunque sus coeficientes lineales sugieren cierta causalidad inversa, la información que aportan es redundante con el resto de las variables, y el modelo no depende de ellas para predecir.

@@ -1,0 +1,233 @@
+% ---------------------------------------------------------------------
+% 5. Metodología
+% Rúbrica: Metodología (3 pts) + Análisis exploratorio (5 pts).
+% Cifras verificadas: docs/ARCHITECTURE.md §0 y docs/IMPLEMENTATION_NOTES.md.
+% Cifras de resultados: results/metrics.json. Tasas de F05/F06:
+% report/data/eda_rates_f05_f06.csv (report/scripts/eda_rates.py).
+% ---------------------------------------------------------------------
+\section{Metodología}
+\label{sec:metodologia}
+
+La Figura~\ref{fig:flujo} resume el flujo de trabajo, implementado íntegramente en \code{Notebook.ipynb} con Python y \texttt{scikit-learn} \parencite{pedregosa2011}. Todas las fuentes de aleatoriedad (particiones, modelos y búsquedas) usan la semilla 42, de modo que una ejecución completa (\emph{Restart \& Run All}) reproduce exactamente los resultados informados. El principio rector de todas las decisiones fue que \textbf{el conjunto de prueba no participe en ninguna decisión}: ni en la selección de variables, ni en el preprocesamiento, ni en la elección de hiperparámetros, umbral o modelo.
+
+\begin{figure}[H]
+  \centering
+  \small
+  \setlength{\fboxsep}{4pt}
+  \begin{tabular}{c}
+    \fbox{CSV crudo: \num{160378} filas $\times$ \num{1380} columnas} \\[-2pt]
+    $\downarrow$ \\[-2pt]
+    \fbox{Agregados de composición del hogar (por \code{idhogar})} \\[-2pt]
+    $\downarrow$ \\[-2pt]
+    \fbox{Filtro informante Kish: \num{55796} viviendas + verificación del objetivo} \\[-2pt]
+    $\downarrow$ \\[-2pt]
+    \fbox{Exclusión de \num{1172} columnas con fuga + 8 redundantes} \\[-2pt]
+    $\downarrow$ \\[-2pt]
+    \fbox{Recodificación de códigos especiales INE} \\[-2pt]
+    $\downarrow$ \\[-2pt]
+    \fbox{Partición estratificada 80/20} \\[-2pt]
+    $\swarrow \qquad\qquad\qquad \searrow$ \\[-2pt]
+    \fbox{\parbox{6.2cm}{\centering Entrenamiento (\num{44636}): EDA de asociaciones, validación cruzada, umbral, \emph{tuning}, ajuste final}}
+    \quad
+    \fbox{\parbox{4.6cm}{\centering Prueba (\num{11160}): una única evaluación final}} \\
+  \end{tabular}
+  \caption{Flujo metodológico. El conjunto de prueba se separa antes de cualquier decisión basada en la variable objetivo y se usa una sola vez.}
+  \label{fig:flujo}
+\end{figure}
+
+\subsection{Carga de datos y construcción de la unidad de análisis}
+\label{subsec:carga}
+
+El archivo CSV del INE \parencite{ine2025enusc} usa punto y coma como separador y coma decimal en los factores de expansión. La ruta del archivo se resuelve de forma robusta (variable de entorno, carpeta \code{data/raw/} relativa al notebook o directorio de trabajo), sin rutas absolutas, para que el notebook se ejecute en cualquier equipo.
+
+\paragraph{Agregados del hogar.} Antes de filtrar, y aprovechando que el archivo contiene a todos los integrantes, se calcularon dos variables de composición del hogar agrupando por \code{idhogar}: el número de integrantes (\code{hh_n_personas}) y el número de menores de 15 años (\code{hh_n_menores15}). Son características previas al delito y no usan la variable objetivo, por lo que no introducen fuga.
+
+\paragraph{Filtro Kish y verificación del objetivo.} Se conservaron las \num{55796} filas con \code{Kish == 1}, una por vivienda (Sección~\ref{sec:introduccion}). El código verifica de forma automática, y detiene la ejecución si falla, que (i) el objetivo tome solo los valores $\{0,1\}$ y no tenga valores faltantes, lo que descarta la errata ``10'' del enunciado; y (ii) que el objetivo coincida con la disyunción lógica de los siete indicadores individuales de DMCS en el 100\,\% de las filas:
+\begin{equation}
+  \text{VH\_DMCS} = \text{RVI} \lor \text{RPS} \lor \text{RFV} \lor \text{HUR} \lor \text{AGR} \lor \text{RDV} \lor \text{RDDV},
+\end{equation}
+donde \code{AGR} corresponde a lesiones en la base anual. Esta igualdad confirma que esas siete columnas son el objetivo desagregado.
+
+\subsection{Selección de variables: exclusión por fuga de información}
+\label{subsec:fuga}
+
+Existe \emph{fuga de información} (\emph{target leakage}) cuando una variable de entrada contiene información que no estaría disponible al momento de predecir o que es consecuencia directa del resultado; un modelo que la use obtiene métricas excelentes pero inútiles \parencite{kaufman2012}. En la ENUSC el riesgo es extremo, porque la mayor parte del cuestionario solo se formula \emph{después} de que el informante declara haber sufrido un delito. Se definió que una columna se excluye si cumple cualquiera de estos criterios: (1) construye el objetivo, directa o agregadamente; (2) es posterior al evento (solo existe porque ocurrió un delito: detalle, denuncia, pérdidas, apoyo a víctimas); (3) es un resultado de victimización contemporáneo al objetivo; o (4) no aporta información sobre el fenómeno (identificadores y variables de diseño muestral). Las reglas se aplican por \emph{nombre} de columna, nunca por su correlación con $y$, para no sesgar la selección con el propio objetivo. La Tabla~\ref{tab:fuga} resume el resultado.
+
+\begin{table}[H]
+  \centering
+  \caption{Columnas excluidas por fuga de información, según categoría.}
+  \label{tab:fuga}
+  \small
+  \begin{tabularx}{\linewidth}{@{}c X r@{}}
+    \toprule
+    \textbf{Cat.} & \textbf{Descripción y evidencia} & \textbf{N.º} \\
+    \midrule
+    A1 & Los 7 DMCS individuales (\code{RVI}, \code{RPS}, \code{RFV}, \code{HUR}, \code{AGR}, \code{RDV}, \code{RDDV}); su disyunción reconstruye el objetivo al 100\,\%. & 7 \\
+    A2 & Indicadores agregados de victimización que contienen o están contenidos en el objetivo (p.\,ej., \code{VH_DC}, \code{VH_ROBOS}). & 14 \\
+    A3 & Indicadores de otros delitos medidos en el mismo periodo (p.\,ej., estafa, amenazas, vandalismo). & 11 \\
+    B & Preguntas filtro de victimización (\code{SCREEN_*}); p.\,ej., \code{SCREEN_ROB_RVI = 1} si y solo si \code{RVI = 1}. Se exceptúan las de tenencia y uso de vehículo. & 48 \\
+    C & Denuncia y cifra oscura (\code{DEN_*}, \code{COSC_*}): solo están definidas si hubo delito, por lo que su patrón de valores faltantes \emph{es} el objetivo. & 41 \\
+    D & Módulos de detalle de los 7 DMCS (fecha, lugar, objetos, arma, denuncia, satisfacción, etc.). & 499 \\
+    E & Módulos de detalle de otros delitos. & 535 \\
+    F & Identificadores e índices (\code{idhogar}, \code{enc_idr}, \code{Kish}, etc.). & 9 \\
+    G & Variables de diseño muestral (\code{VarStrat}, \code{Conglomerado} y 6 factores de expansión). & 8 \\
+    \midrule
+     & \textbf{Total excluido por fuga} & \textbf{\num{1172}} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Junto con la propia variable objetivo, se descartaron \num{1173} de las \num{1380} columnas, quedando 207 candidatas. Adicionalmente, se eliminaron \textbf{8 columnas redundantes}, que son binarizaciones determinísticas de otra columna presente (por ejemplo, \code{PAD} se deriva de \code{P_AUMENTO_PAIS}, y \code{rph_ranget} de \code{rph_edad}); se conservó siempre la versión original, más rica en información, con lo que quedaron 199 variables. Se mantuvieron, con riesgo documentado, las \emph{medidas de seguridad adoptadas} por el hogar y los vecinos, porque el enunciado las menciona explícitamente como predictor válido, aunque podrían reflejar causalidad inversa (un hogar puede adoptar medidas \emph{porque} fue victimizado); este riesgo se evalúa con un análisis de sensibilidad en la Sección~\ref{sec:analisis}.
+
+Como salvaguarda final, sobre el conjunto de entrenamiento se calculó el área bajo la curva ROC \emph{univariada} de cada variable conservada y de su indicador de valor faltante; un valor superior a 0,80 detendría la ejecución por sospecha de fuga residual. El máximo observado fue 0,6465 (\code{P_INCIVILIDADES_6}), lejos de ese umbral.
+
+\subsection{Tratamiento de códigos especiales y valores faltantes}
+\label{subsec:codigos}
+
+Las respuestas del cuestionario están codificadas con enteros, y el INE reserva valores especiales para respuestas no sustantivas. Tratarlos como números sería un error: un modelo interpretaría ``No responde'' (99) como un valor mayor que cualquier respuesta de una escala de 1 a 5. El manual disponible corresponde a la base interanual y no documenta los códigos de la base anual 2025, por lo que su semántica se infirió de los sufijos de las variables de respuesta múltiple (\code{__85}, \code{__88}, \code{__99}) y de los patrones de salto del cuestionario. La Tabla~\ref{tab:codigos} resume el tratamiento.
+
+\begin{table}[H]
+  \centering
+  \caption{Tratamiento de los códigos especiales del INE en las variables candidatas.}
+  \label{tab:codigos}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Código} & \textbf{Significado} & \textbf{Tratamiento} \\
+    \midrule
+    77 & Otro & Categoría válida: se conserva como categoría en las variables nominales. \\
+    85 & No aplica (salto lógico) & No es un dato faltante, sino información estructural. En nominales, categoría propia \code{"no_aplica"}. En ordinales y binarias, se reemplaza por faltante y se crea una bandera binaria \code{\{col\}__na85} que conserva la información (31 banderas). \\
+    88 & No sabe & Valor faltante (\code{NaN}). \\
+    96 & Sin dato (hipótesis) & Valor faltante (\code{NaN}), criterio conservador. \\
+    99 & No responde & Valor faltante (\code{NaN}). \\
+    \code{NaN} & Pregunta no formulada & Nominales: categoría \code{"faltante"}. Numéricas, ordinales y binarias: imputación con indicador de faltante. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Antes de la recodificación, las 199 variables candidatas contenían \num{442898} celdas con código 85 (en 45 columnas), \num{97516} con 88 (99 columnas), \num{3056} con 99 (98 columnas), \num{3035} con 96 (41 columnas) y \num{1080} con 77 (4 columnas); el código 85 es, por lejos, el más frecuente, lo que confirma que tratar ``no aplica'' como dato faltante habría descartado información estructural relevante. La recodificación se aplica fila a fila y no estima parámetros a partir de los datos ni usa la variable objetivo, por lo que puede hacerse antes de la partición sin fuga. No se aplica a variables cuyo dominio numérico legítimo incluye esos valores, como el código de comuna (\code{enc_rpc}) o los conteos de personas.
+
+\subsection{Partición estratificada de los datos}
+\label{subsec:split}
+
+Se separaron las variables independientes $X$ del objetivo $y$ y se dividió el conjunto en \textbf{80\,\% entrenamiento} (\num{44636} viviendas) y \textbf{20\,\% prueba} (\num{11160} viviendas) con \code{train_test_split(stratify=y, random_state=42)}. La estratificación garantiza que ambos conjuntos conserven la prevalencia de 18,6\,\%; con unas \num{2080} viviendas positivas en prueba, el error estándar de una proporción estimada es del orden de 0,4 puntos porcentuales, suficiente para comparar modelos.
+
+Después de la partición, y \emph{usando solo el entrenamiento}, se eliminaron las 14 variables con más de 95\,\% de valores faltantes (por ejemplo, las 8 de \code{MEDIO_DENUNCIA__*}), No se encontraron variables de varianza nula. El conjunto final quedó en \textbf{218 variables}: 4 numéricas, 71 ordinales, 95 binarias (incluidas las 31 banderas \code{__na85}), 47 nominales y la comuna (\code{enc_rpc}). Tras el \emph{one-hot} de las nominales y los indicadores de faltante, la matriz que reciben los modelos tiene \textbf{524 columnas}. En resumen: de las \num{1380} columnas originales se excluyeron \num{1173} (el objetivo y \num{1172} con fuga), 8 redundantes y 14 con más de 95\,\% de nulos, y se agregaron 2 variables de composición del hogar y 31 banderas. Del mismo modo, todos los análisis de asociación con el objetivo del EDA (Figuras~\ref{fig:eda03} a~\ref{fig:eda06}) se calcularon solo sobre el entrenamiento; únicamente las descripciones univariadas (Figuras~\ref{fig:eda01} y~\ref{fig:eda02}) usan las \num{55796} filas.
+
+\subsection{Análisis exploratorio de datos}
+\label{subsec:eda}
+
+\paragraph{Distribución del objetivo y desbalance.} La Figura~\ref{fig:eda01} muestra que el 81,4\,\% de las viviendas no fue victimizada y el 18,6\,\% sí, una razón de clases de aproximadamente 4,4 a 1. Al expandir con el factor de hogares la prevalencia sube a 21,9\,\%, lo que indica que la muestra sobrerrepresenta comunas o estratos de menor victimización; como el objetivo de este trabajo es predictivo y no de estimación poblacional, los modelos se entrenan sin ponderar y esta diferencia se declara como limitación. El desbalance tiene dos consecuencias: la \emph{accuracy} de un clasificador trivial que siempre predice ``no victimizado'' ya es 81,4\,\%, y es necesario usar métricas sensibles a la clase minoritaria (F1 macro, \emph{recall}, ROC-AUC y PR-AUC).
+
+\begin{figure}[H]
+  \centering
+  \figura[0.72\linewidth]{eda_01_target_distribution.png}
+  \caption{Distribución de la variable objetivo \vhdmcs{} en las \num{55796} viviendas (informante Kish), con prevalencia muestral y ponderada.}
+  \label{fig:eda01}
+\end{figure}
+
+\paragraph{Valores faltantes y códigos especiales.} La Figura~\ref{fig:eda02} muestra las 30 variables candidatas con mayor proporción de valores faltantes o especiales. Casi todos son \emph{faltantes estructurales}: preguntas que solo se formulan a una submuestra según una respuesta previa. Por ejemplo, las variables \code{ADOPTADAS_*} solo existen si el hogar declaró tener la medida de seguridad correspondiente, y \code{MEDIO_DENUNCIA__*} supera el 95\,\% de faltantes y fue eliminada. Destaca \code{P_INSEG_LUGARES_15}, en la que el código 85 (``no aplica'') domina, lo que justifica conservarlo como bandera en lugar de tratarlo como dato faltante. En este contexto, que un valor falte es en sí mismo informativo; por ello se agregan indicadores de faltante en lugar de eliminar filas o imputar sin dejar rastro.
+
+\begin{figure}[H]
+  \centering
+  \figura[0.80\linewidth]{eda_02_missing_special_codes.png}
+  \caption{Las 30 variables candidatas con mayor porcentaje de valores faltantes nativos y de códigos especiales 85, 88, 96 y 99.}
+  \label{fig:eda02}
+\end{figure}
+
+\paragraph{Matriz de correlación.} La Figura~\ref{fig:eda03} presenta la correlación de Spearman, adecuada para variables ordinales, entre las 25 variables con mayor correlación absoluta con el objetivo. Se observan dos hallazgos. Primero, las correlaciones individuales con \vhdmcs{} (primera fila) son débiles, de modo que ninguna variable aislada predice bien la victimización. Segundo, existen bloques de variables fuertemente correlacionadas entre sí: las frecuencias de incivilidades (\code{P_INCIVILIDADES_*}) y desórdenes (\code{P_DESORDENES_*}) del barrio forman un bloque, y la inseguridad en distintos lugares (\code{P_INSEG_LUGARES_*}) forma otro, correlacionado negativamente con el primero (el signo depende de la dirección de la codificación de cada escala). Esta multicolinealidad no afecta a los modelos de árboles, pero vuelve inestables los coeficientes individuales de los modelos lineales, lo que justifica su regularización $L_2$.
+
+\begin{figure}[H]
+  \centering
+  \figura[0.85\linewidth]{eda_03_correlation_matrix.png}
+  \caption{Matriz de correlación de Spearman entre el objetivo y las 25 variables con mayor $|\rho|$ respecto de él (conjunto de entrenamiento).}
+  \label{fig:eda03}
+\end{figure}
+
+\paragraph{Variables significativas.} La Figura~\ref{fig:eda04} ordena las variables por su ROC-AUC univariada, que mide cuánto separa cada variable por sí sola las dos clases (0,5 equivale a no separar). La mayor es \code{P_INCIVILIDADES_6} (0,6465), seguida de la comuna (\code{enc_rpc}, 0,6375) y la región (0,6099), lo que señala un componente territorial importante. Muchas variables \code{P_DELITO_PRONOSTICO__*} aparecen con valores casi idénticos (entre 0,6086 y 0,6190), y el indicador de faltante de todas ellas tiene exactamente la misma AUC (0,6086); esto se explica porque todas son faltantes exactamente cuando el informante no declara haberse expuesto a un delito (\code{P_EXPOS_DELITO}), de modo que comparten la misma información. Que ninguna variable supere 0,65 confirma la ausencia de fuga residual y anticipa que el problema es intrínsecamente difícil: el desempeño dependerá de combinar muchas señales débiles.
+
+\begin{figure}[H]
+  \centering
+  \figura[0.85\linewidth]{eda_04_target_association.png}
+  \caption{Las 20 variables con mayor ROC-AUC univariada respecto de \vhdmcs{} (conjunto de entrenamiento).}
+  \label{fig:eda04}
+\end{figure}
+
+\paragraph{Relaciones relevantes: territorio.} La Figura~\ref{fig:eda05} muestra una marcada heterogeneidad regional, con intervalos de confianza al 95\,\% de Wilson \parencite{wilson1927}. Arica y Parinacota (26,6\,\%; IC 95\,\%: 24,1--29,3\,\%), Metropolitana (26,6\,\%; 25,8--27,4\,\%) y Tarapacá (25,3\,\%; 22,7--28,2\,\%) superan claramente la tasa de entrenamiento de 18,6\,\%, mientras que Aysén (8,0\,\%; 6,4--9,9\,\%) y Magallanes (3,1\,\%; 2,2--4,4\,\%) muestran las más bajas: la tasa más alta es más de ocho veces la más baja. La Región Metropolitana concentra \num{12634} de las \num{44636} viviendas de entrenamiento (28,3\,\%), por lo que su intervalo es el más estrecho. La Tabla~\ref{tab:eda_region} detalla todas las regiones. Esta variación justifica incluir la región (codificación \emph{one-hot}) y la comuna (\emph{target encoding}, Sección~\ref{subsec:preproc}) como predictores.
+
+\begin{figure}[H]
+  \centering
+  \figura[0.80\linewidth]{eda_05_rate_by_region.png}
+  \caption{Tasa de victimización por región con intervalos de confianza al 95\,\% de Wilson; la línea discontinua indica la tasa nacional (conjunto de entrenamiento).}
+  \label{fig:eda05}
+\end{figure}
+
+\input{tables/tab_eda_region}
+
+\paragraph{Relaciones relevantes: variables clave.} La Figura~\ref{fig:eda06} y la Tabla~\ref{tab:eda_keyvars} muestran cuatro relaciones. (a) La tasa crece monótonamente con el código de nivel socioeconómico del informante: 16,1\,\% en el código 1, 19,7\,\% en el 2 y 23,5\,\% en el 3, con intervalos que no se solapan. (b) Es estable entre 21,8\,\% y 22,0\,\% en los tramos de edad 1 a 4 y desciende en los tramos superiores: 19,3\,\% en el tramo 5, 14,5\,\% en el 6 y 10,9\,\% en el 7. (c) La relación más fuerte es con la frecuencia percibida de la incivilidad \code{P_INCIVILIDADES_6}: la tasa sube monótonamente desde 11,2\,\% en el código 1 (IC 95\,\%: 10,8--11,7\,\%) hasta 37,4\,\% en el código 5 (35,4--39,5\,\%), es decir, más del triple; las 395 viviendas que no saben o no responden (16,2\,\%) quedan cerca de la media. (d) Los hogares con vehículo presentan una tasa mayor (22,6\,\% frente a 13,0\,\%), lo que es esperable porque dos de los siete DMCS solo pueden afectar a hogares con vehículo. Los códigos se presentan sin etiquetas semánticas porque no se dispuso del libro de códigos de la base anual 2025 para confirmarlas.
+
+\begin{figure}[H]
+  \centering
+  \figura[0.92\linewidth]{eda_06_rate_by_key_vars.png}
+  \caption{Tasa de victimización según nivel socioeconómico, tramo de edad, frecuencia de \code{P_INCIVILIDADES_6} y tenencia de vehículo, con intervalos de confianza al 95\,\% (conjunto de entrenamiento).}
+  \label{fig:eda06}
+\end{figure}
+
+\input{tables/tab_eda_keyvars}
+
+\subsection{Preprocesamiento sin fuga de datos}
+\label{subsec:preproc}
+
+Cada variable se asignó a exactamente un tipo, y cada tipo recibe una transformación específica dentro de un \code{ColumnTransformer} (Tabla~\ref{tab:preproc}). El código verifica que la unión de los tipos coincida con el conjunto de columnas y que no haya columnas sin tipo.
+
+\begin{table}[H]
+  \centering
+  \caption{Transformaciones del \code{ColumnTransformer} por tipo de variable.}
+  \label{tab:preproc}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X X@{}}
+    \toprule
+    \textbf{Tipo} & \textbf{Ejemplos} & \textbf{Transformación} \\
+    \midrule
+    Numéricas (4) & \code{hh_n_personas}, \code{IH_cantidad_hogar} & Imputación por mediana con indicador de faltante, y estandarización. \\
+    Ordinales (71) & Escalas de percepción, evaluación y confianza; tramo de edad; NSE & Igual que numéricas: el código entero se usa como escala. \\
+    Binarias 0/1 (95) & Medidas de seguridad, tenencia de vehículo, banderas \code{__na85} & Imputación con 0 (``no se preguntó'') con indicador de faltante. \\
+    Nominales (47) & Región, sexo, situación laboral, fuente de información & Imputación con \code{"faltante"} y \emph{one-hot}; categorías con menos de 30 casos se agrupan como infrecuentes. \\
+    Alta cardinalidad (1) & Comuna (\code{enc_rpc}, 136 niveles) & \emph{Target encoding} con validación cruzada interna. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+La comuna se codifica con \emph{target encoding} \parencite{micci2001}: cada comuna se reemplaza por una estimación suavizada de su tasa de victimización, que combina la tasa de la comuna con la tasa global según el número de casos. Se evita así crear 136 columnas dispersas. Como esta codificación usa $y$, se calcula con validación cruzada interna (cada fila se codifica con un estimador que no vio su propia etiqueta).
+
+\paragraph{Ausencia de fuga en el preprocesamiento.} El \code{ColumnTransformer} y el clasificador se encapsulan en un único \code{Pipeline}. Así, en cada partición de validación cruzada, búsqueda de hiperparámetros o curva de aprendizaje, las medianas de imputación, las medias y desviaciones de la estandarización, las categorías del \emph{one-hot} y las tasas del \emph{target encoding} se estiman \emph{solo} con los datos de entrenamiento de esa partición y luego se aplican a los de validación. Ningún paso con parámetros se ajusta fuera del \code{Pipeline}. Se usa el mismo preprocesador para los cinco modelos: el escalado es necesario para la logística y la SVM e inocuo para los árboles, y compartirlo garantiza la comparabilidad.
+
+\paragraph{Factores de expansión.} No se usaron para entrenar ni evaluar. El manual del INE los exige para la inferencia poblacional \parencite{ine2026manual}, pero aquí el objetivo es predictivo a nivel de vivienda; solo se usaron en el EDA para informar la prevalencia ponderada.
+
+\subsection{Entrenamiento, validación y selección del modelo}
+\label{subsec:entrenamiento}
+
+Sobre el conjunto de entrenamiento se aplicó validación cruzada estratificada de 5 particiones (\code{StratifiedKFold(5, shuffle=True, random_state=42)}) \parencite{kohavi1995} para:
+\begin{enumerate}
+  \item estimar el desempeño de cada modelo con su configuración base (media y desviación estándar entre particiones);
+  \item obtener las probabilidades \emph{out-of-fold} que determinan el umbral $t^{*}$ (Sección~\ref{subsec:umbral});
+  \item construir curvas de aprendizaje (F1 macro de entrenamiento y validación según el tamaño de la muestra, con 3 particiones) para diagnosticar sesgo y varianza;
+  \item ajustar hiperparámetros (Sección~\ref{subsec:tuning}), adoptando la configuración ajustada solo si mejora la ROC-AUC en validación cruzada.
+\end{enumerate}
+El mejor modelo se eligió \emph{antes} de mirar el conjunto de prueba, con un criterio jerárquico: (1) mayor ROC-AUC media en validación cruzada; (2) en caso de empate, mayor F1 macro a $t^{*}$; (3) como apoyo, PR-AUC, \emph{recall} de la clase positiva, estabilidad entre particiones y tiempo de entrenamiento. Finalmente, cada modelo se reentrenó sobre todo el entrenamiento y se evaluó \textbf{una sola vez} sobre el conjunto de prueba.
+
+Como validaciones complementarias, se calcularon la importancia por permutación del mejor modelo (caída de la ROC-AUC al permutar cada variable original), los coeficientes de la regresión logística, y un análisis de sensibilidad que reentrena el mejor modelo sin las variables de medidas de seguridad adoptadas.
+
+\subsection{Métricas de evaluación}
+\label{subsec:metricas}
+
+Sea la matriz de confusión con la clase positiva $y=1$ (vivienda victimizada): verdaderos positivos (VP), falsos positivos (FP), verdaderos negativos (VN) y falsos negativos (FN). Se calcularon:
+\begin{itemize}
+  \item \textbf{\emph{Accuracy}}: $(\text{VP}+\text{VN})/N$, proporción de aciertos. Debe compararse con el 81,4\,\% del clasificador trivial.
+  \item \textbf{\emph{Precision}} (clase 1): $\text{VP}/(\text{VP}+\text{FP})$, proporción de viviendas señaladas como victimizadas que efectivamente lo fueron.
+  \item \textbf{\emph{Recall}} (clase 1): $\text{VP}/(\text{VP}+\text{FN})$, proporción de viviendas victimizadas detectadas.
+  \item \textbf{F1-Score macro}: promedio simple del F1 de cada clase (Sección~\ref{subsec:umbral}); al dar igual peso a ambas clases, penaliza descuidar la minoritaria.
+  \item \textbf{ROC-AUC}: área bajo la curva de tasa de verdaderos positivos frente a tasa de falsos positivos al variar el umbral; equivale a la probabilidad de que una vivienda victimizada elegida al azar reciba una probabilidad mayor que una no victimizada \parencite{fawcett2006}. No depende del umbral.
+  \item \textbf{PR-AUC} (\emph{average precision}): área bajo la curva \emph{precision}-\emph{recall}; con clases desbalanceadas es más informativa que la ROC-AUC, porque su línea base es la prevalencia (0,186) y no 0,5 \parencite{saito2015}.
+  \item \textbf{Matriz de confusión}, informada a $t=0{,}5$ y a $t^{*}$, que muestra directamente el intercambio entre falsos positivos y falsos negativos.
+\end{itemize}

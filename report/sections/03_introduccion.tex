@@ -1,0 +1,45 @@
+% ---------------------------------------------------------------------
+% 3. Introducción del problema
+% Rúbrica (2 pts): origen, contenido y unidad de análisis del dataset;
+% definición de VH_DMCS y del problema; relevancia argumentada.
+% ---------------------------------------------------------------------
+\section{Introducción}
+\label{sec:introduccion}
+
+\subsection{Contexto: seguridad ciudadana y la ENUSC}
+
+La seguridad ciudadana es una de las principales prioridades de la agenda pública en Chile. Para medirla con rigor cuantitativo, el Instituto Nacional de Estadísticas (INE), en convenio con la Subsecretaría de Prevención del Delito (SPD), aplica la Encuesta Nacional Urbana de Seguridad Ciudadana (ENUSC). La encuesta se aplicó por primera vez en 2003 y tiene periodicidad anual desde 2005; su objetivo general es obtener información válida y confiable sobre los niveles de victimización de hogares y personas, la percepción de inseguridad y la reacción frente al delito, a partir de una muestra representativa de la población urbana nacional, regional y de 136 comunas del país \parencite{ine2026manual}.
+
+A diferencia de los registros administrativos de denuncias, la ENUSC mide también los delitos que \emph{no} se denuncian (la denominada cifra oscura), por lo que constituye la principal fuente para caracterizar la exposición real de los hogares al delito. Este trabajo utiliza la base de datos anual ENUSC~2025 \parencite{ine2025enusc}, que contiene módulos sobre características sociodemográficas, percepción de inseguridad, desórdenes e incivilidades en el barrio, evaluación de las policías y de las instituciones, medidas de seguridad adoptadas por el hogar y los vecinos, y el detalle de los delitos sufridos y de su denuncia.
+
+\subsection{Diseño muestral y unidad de análisis}
+
+La ENUSC~2025 utiliza un diseño muestral complejo con tres etapas de selección, definido por estratos, conglomerados y factores de expansión \parencite{ine2026manual}. Dentro de cada vivienda seleccionada se elige a un único informante de 15~años o más mediante el método de Kish \parencite{kish1949}, que asigna a cada integrante elegible una probabilidad conocida de selección y evita que el encuestador elija discrecionalmente a quien responde. Según el manual, la información se recolecta a través del informante Kish, pero los indicadores pueden referirse a personas o a hogares según la naturaleza de la pregunta; \vhdmcs{} es un indicador cuya unidad de análisis es el hogar \parencite{ine2026manual}.
+
+El archivo CSV publicado contiene \num{160378} filas y \num{1380} columnas, porque corresponde al registro de \emph{todas} las personas de los hogares encuestados y no solo a los informantes. La variable objetivo está definida únicamente en las filas del informante Kish (\code{Kish == 1}), que son \num{55796}; este valor coincide con el número de casos Kish informado por el INE para 2025 \parencite{ine2026manual}. Al verificar los identificadores se observó que el número de informantes Kish coincide con el número de viviendas distintas (\code{enc_idr}) y no con el de hogares (\code{idhogar}): el archivo contiene \num{57310} hogares, porque \num{1175} viviendas albergan entre dos y cinco hogares y solo uno de ellos aporta informante Kish. En consecuencia, la unidad de modelado de este trabajo es la \textbf{vivienda representada por su informante Kish} (una fila por vivienda), complementada con variables de composición del hogar al que pertenece dicho informante. Como cada fila corresponde a una vivienda distinta, no existe riesgo de que integrantes de un mismo hogar queden repartidos entre los conjuntos de entrenamiento y prueba.
+
+\subsection{Variable objetivo y planteamiento del problema}
+
+La variable objetivo es el indicador de victimización de hogares por Delitos de Mayor Connotación Social (DMCS):
+\begin{equation}
+  y = \text{VH\_DMCS} =
+  \begin{cases}
+    1 & \text{si al menos un integrante del hogar fue víctima de un DMCS,}\\
+    0 & \text{en caso contrario,}
+  \end{cases}
+  \label{eq:objetivo}
+\end{equation}
+donde los DMCS considerados son siete: robo con violencia o intimidación, robo por sorpresa, robo con fuerza en la vivienda, hurto, lesiones, robo o hurto de vehículo, y robo o hurto desde vehículos \parencite{ine2026manual}. El enunciado de la tarea contiene una errata tipográfica que muestra el valor ``10'' en lugar de ``0''; se verificó empíricamente que, en las \num{55796} filas Kish, \vhdmcs{} toma exclusivamente los valores $\{0,1\}$, sin valores faltantes: \num{45400} viviendas no victimizadas y \num{10396} victimizadas. La codificación $\{0,1\}$ también es la que define el manual del INE.
+
+Formalmente, sea $\mathbf{x}_i \in \mathbb{R}^{p}$ el vector de características de la vivienda $i$ (perfil sociodemográfico del informante, ubicación, percepción del barrio, evaluación de las instituciones y medidas de seguridad). Se busca aprender, a partir de un conjunto de entrenamiento $\{(\mathbf{x}_i, y_i)\}_{i=1}^{n}$, una función $\hat{p}(\mathbf{x}) \approx P(y=1 \mid \mathbf{x})$ y una regla de decisión $\hat{y} = \mathbb{1}[\hat{p}(\mathbf{x}) \geq t]$ con umbral $t \in (0,1)$, que generalice a viviendas no vistas. Se trata de un problema de \textbf{clasificación binaria supervisada} con \textbf{desbalance moderado}: la prevalencia muestral de la clase positiva es 18,63\,\% (razón aproximada de 4,4 a 1), y 21,91\,\% al ponderar por el factor de expansión de hogares (\code{Fact_Hog_Com}). Por restricción de la tarea, el problema se resuelve exclusivamente con algoritmos de aprendizaje automático tradicional, sin redes neuronales ni aprendizaje profundo.
+
+\subsection{Relevancia}
+
+El problema es relevante por tres razones:
+\begin{enumerate}
+  \item \textbf{Focalización de políticas públicas.} Un modelo que identifique perfiles de viviendas con mayor probabilidad de victimización permite orientar recursos preventivos (patrullaje, iluminación, programas comunitarios) hacia donde el riesgo es mayor, en lugar de distribuirlos de manera uniforme.
+  \item \textbf{Comprensión de los factores asociados.} Al interpretar qué variables aportan poder predictivo (por ejemplo, la percepción de incivilidades en el barrio o el territorio), el modelo complementa la estadística descriptiva del INE con una visión multivariada de los factores asociados a la victimización.
+  \item \textbf{Desafío metodológico.} El conjunto de datos reúne varias dificultades típicas de los datos de encuestas reales: más de mil columnas, de las cuales la mayoría revelan directamente el resultado (fuga de información), códigos especiales del INE que no son valores numéricos (``no aplica'', ``no sabe'', ``no responde''), valores faltantes estructurales por saltos del cuestionario y desbalance de clases. Abordarlas correctamente es condición necesaria para obtener métricas honestas.
+\end{enumerate}
+
+El resto del informe se organiza como sigue: la Sección~\ref{sec:modelos} describe los cinco modelos utilizados y los procedimientos de búsqueda de hiperparámetros y de selección de umbral; la Sección~\ref{sec:metodologia} detalla la metodología y el análisis exploratorio; la Sección~\ref{sec:resultados} presenta los resultados; la Sección~\ref{sec:analisis} los analiza y compara; y la Sección~\ref{sec:conclusion} concluye.

@@ -1,0 +1,17 @@
+\begin{table}[H]
+  \centering
+  \caption{Costo computacional (segundos, CPU de 12 hilos): ajuste medio por partición de validación cruzada, ajuste final sobre todo el entrenamiento, predicción de las \num{11160} viviendas de prueba y búsqueda de hiperparámetros.}
+  \label{tab:tiempos}
+  \small
+  \begin{tabular}{@{}l c c c c@{}}
+    \toprule
+    \textbf{Modelo} & \textbf{Ajuste CV} & \textbf{Ajuste final} & \textbf{Predicción} & \textbf{Búsqueda} \\
+    \midrule
+    Regresión logística & 5,46 & 5,89 & 0,21 & 47,1 \\
+    Árbol de decisión & 2,81 & 2,91 & 0,16 & 31,9 \\
+    Random Forest & 51,29 & 16,25 & 0,25 & 109,8 \\
+    HGB & 21,03 & 8,91 & 0,22 & 131,4 \\
+    SVM lineal calibrada & 19,53 & 14,30 & 0,20 & 71,3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

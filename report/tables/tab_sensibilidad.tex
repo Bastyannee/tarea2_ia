@@ -1,0 +1,16 @@
+\begin{table}[H]
+  \centering
+  \caption{Análisis de sensibilidad de HGB al excluir las 14 variables \code{ADOPTADAS_*} y \code{VECINOS_ADOPTADAS_*}, con el mismo protocolo (validación cruzada, $t^{*}$ propio y una única evaluación en prueba).}
+  \label{tab:sensibilidad}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X c c c c c@{}}
+    \toprule
+    \textbf{Configuración de HGB} & \textbf{AUC CV} & \textbf{AUC prueba} & \textbf{PR-AUC prueba} & $\boldsymbol{t^{*}}$ & \textbf{F1 ($t^{*}$)} \\
+    \midrule
+    Con medidas adoptadas (218 var.) & 0,7399 & 0,7362 & 0,3944 & 0,62 & 0,6360 \\
+    Sin medidas adoptadas (204 var.) & 0,7390 & 0,7365 & 0,3935 & 0,63 & 0,6378 \\
+    \midrule
+    $\Delta$ (sin $-$ con) & $-$0,0009 & +0,0003 & $-$0,0009 & & +0,0018 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

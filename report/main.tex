@@ -1,0 +1,133 @@
+% =====================================================================
+% Informe Tarea 2 — Clasificación de victimización de hogares (VH_DMCS)
+% ENUSC 2025. Compilar con XeLaTeX (o LuaLaTeX) + Biber:
+%   latexmk -xelatex main.tex
+% Requisitos de la rúbrica: Arial 12 pt, texto justificado, sin capturas.
+% =====================================================================
+\documentclass[12pt,a4paper]{article}
+
+% ---------- Tipografía: Arial 12 pt (fallback métrico: Liberation Sans)
+\usepackage{fontspec}
+\IfFontExistsTF{Arial}
+  {\newcommand{\fuente}{Arial}%
+   \newcommand{\fuenteit}{Arial Italic}%
+   \newcommand{\fuentebf}{Arial Bold}}
+  {\IfFontExistsTF{Liberation Sans}
+     {\newcommand{\fuente}{Liberation Sans}%
+      \newcommand{\fuenteit}{Liberation Sans Italic}%
+      \newcommand{\fuentebf}{Liberation Sans Bold}}
+     {\PackageError{main}{No se encontró Arial ni Liberation Sans}{Instale una de las dos fuentes.}}}
+\setmainfont{\fuente}
+\setsansfont{\fuente}             % todo el documento en la misma familia
+\setmonofont{\fuente}             % identificadores (\code) también en Arial
+\usepackage{unicode-math}
+\setmathfont{Latin Modern Math}   % solo símbolos matemáticos
+\setmathfont[range=up/{latin,Latin,num}]{\fuente}
+\setmathfont[range=it/{latin,Latin}]{\fuenteit}
+\setmathfont[range=bfup/{latin,Latin,num}]{\fuentebf}
+
+% ---------- Idioma
+\usepackage[spanish,es-tabla,es-noshorthands,es-ucroman]{babel}
+\usepackage{csquotes}
+
+% ---------- Página: márgenes limpios, texto justificado (por defecto en LaTeX)
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6\baselineskip}
+\usepackage{microtype}
+\setlength{\emergencystretch}{3em}   % evita desbordes por identificadores largos
+
+% ---------- Títulos (misma fuente, sin cambiar a otra familia)
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection.}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\thesubsubsection.}{0.6em}{}
+
+% ---------- Tablas, figuras y matemáticas
+\usepackage{amsmath}
+\usepackage{graphicx}
+\graphicspath{{../results/figures/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{threeparttable}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf,justification=justified,singlelinecheck=false]{caption}
+\usepackage{subcaption}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,},group-separator={.},group-minimum-digits=4}
+
+% ---------- Índices de figuras y tablas dentro del índice general
+\usepackage[nottoc]{tocbibind}
+
+% ---------- Bibliografía (APA 7)
+\usepackage[backend=biber,style=apa]{biblatex}
+\addbibresource{references.bib}
+\setcounter{biburlnumpenalty}{100}
+\setcounter{biburlucpenalty}{100}
+\setcounter{biburllcpenalty}{100}
+
+% ---------- Enlaces
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+\usepackage{url}
+
+% ---------- Macros del proyecto
+\newcommand{\vhdmcs}{\texttt{VH\_DMCS}}
+% \code{...}: nombres de variables/funciones. Robusto (usable en captions y
+% títulos), en la fuente principal y con cortes de línea permitidos tras "_".
+\ExplSyntaxOn
+\tl_new:N \l__informe_code_tl
+\DeclareRobustCommand{\code}[1]{
+  \group_begin:
+    \tl_set:Ne \l__informe_code_tl { \tl_to_str:n {#1} }
+    \exp_args:NNo \tl_replace_all:Nnn \l__informe_code_tl
+      { \c_underscore_str } { \c_underscore_str \allowbreak }
+    \texttt { \l__informe_code_tl }
+  \group_end:
+}
+\ExplSyntaxOff
+\pdfstringdefDisableCommands{\def\code#1{\detokenize{#1}}}
+% Inserta una figura si existe; si aún no se genera, deja un recuadro.
+\newcommand{\figura}[2][0.9\linewidth]{%
+  \IfFileExists{../results/figures/#2}%
+    {\includegraphics[width=#1]{#2}}%
+    {\fbox{\parbox[c][4cm][c]{\dimexpr#1-2\fboxsep-2\fboxrule\relax}{\centering\color{gray}Figura pendiente:\\\code{#2}}}}%
+}
+
+% ---------- Datos de la portada
+\newcommand{\curso}{26-S2-501351-1 - Inteligencia Artificial}
+\newcommand{\institucion}{Universidad de Concepción}
+\newcommand{\autores}{Bastián Antonio Pérez Aguayo}
+\newcommand{\docente}{Julio Godoy}
+
+\begin{document}
+
+\input{sections/01_portada}
+\input{sections/02_indice}
+
+\input{sections/03_introduccion}
+\input{sections/04_modelos}
+\input{sections/05_metodologia}
+\input{sections/06_resultados}
+\input{sections/07_analisis}
+\input{sections/08_conclusion}
+
+\clearpage
+\section*{Declaración de Uso de Inteligencia Artificial}
+\addcontentsline{toc}{section}{Declaración de Uso de Inteligencia Artificial}
+
+En el desarrollo de este trabajo se utilizaron asistentes de inteligencia artificial como herramientas de apoyo técnico y formativo, bajo una dinámica de trabajo guiada y auditada íntegramente por el autor. Su empleo se orientó a estructurar la arquitectura modular del proyecto, acelerar la implementación de scripts de procesamiento y visualización en Python, y asistir en la redacción y formateo editorial del presente documento en LaTeX.
+
+Todas las decisiones metodológicas fundamentales —incluyendo el filtrado de viviendas Kish, la auditoría de fuga de información (\textit{data leakage}), la selección de familias de modelos, la validación cruzada estratificada, la optimización de umbrales de decisión y el análisis de sensibilidad— fueron definidas, dirigidas y validadas por el estudiante a partir de su propio criterio técnico y dominio conceptual de la asignatura. Asimismo, se resguardó la integridad y privacidad de los datos: los microdatos de la ENUSC 2025 se procesaron exclusivamente de manera local, compartiendo únicamente esquemas de variables y métricas agregadas para fines de revisión analítica y editorial.
+
+El autor verificó la consistencia empírica entre la ejecución del código, el cuaderno reproducible (\texttt{Notebook.ipynb}) y cada cifra reportada en este informe, asumiendo plena responsabilidad intelectual sobre el contenido, los resultados y su sustentación teórica y práctica.
+
+\clearpage
+\printbibliography[heading=bibintoc,title={Referencias}]
+
+\end{document}

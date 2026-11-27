@@ -1,0 +1,146 @@
+% ---------------------------------------------------------------------
+% 4. Descripción de los modelos
+% Rúbrica (4 pts): funcionamiento de cada modelo, hiperparámetros
+% principales, idoneidad para el problema; describir tuning y otros.
+% ---------------------------------------------------------------------
+\section{Descripción de los modelos}
+\label{sec:modelos}
+
+Se entrenaron cinco clasificadores de familias algorítmicas distintas, \textbf{todos implementados exclusivamente con \texttt{scikit-learn}} \parencite{pedregosa2011} (versión 1.9.1), sin bibliotecas externas de \emph{boosting} como XGBoost, LightGBM o CatBoost: un modelo lineal probabilístico, un árbol de decisión, dos ensambles de árboles (\emph{bagging} y \emph{boosting}) y una máquina de vectores de soporte lineal. La heterogeneidad es deliberada: cada familia hace supuestos distintos sobre la forma de la frontera de decisión, lo que permite que la comparación (\emph{benchmarking}) diga algo sobre la estructura del problema y no solo sobre ajustes finos. Se excluyeron explícitamente las redes neuronales (por ejemplo, \code{MLPClassifier}), según exige la tarea.
+
+En todo lo que sigue, $\mathbf{x}_i \in \mathbb{R}^{p}$ es el vector de características ya preprocesado (Sección~\ref{sec:metodologia}), $y_i \in \{0,1\}$ la etiqueta y $n$ el tamaño del conjunto de entrenamiento.
+
+\subsection*{Tratamiento común del desbalance: ponderación de clases}
+
+Dado que la clase positiva representa solo el 18,6\,\% de las viviendas, un clasificador que minimice el error global tiende a favorecer la clase mayoritaria. Para contrarrestarlo, los cinco modelos usan \code{class_weight="balanced"} (en el bosque aleatorio, su variante \code{"balanced_subsample"}), que asigna a cada observación de la clase $k$ el peso
+\begin{equation}
+  w_k = \frac{n}{2\, n_k}, \qquad k \in \{0,1\},
+  \label{eq:pesos}
+\end{equation}
+donde $n_k$ es el número de observaciones de la clase $k$. Con la prevalencia observada, cada vivienda victimizada pesa aproximadamente 4,4 veces más que una no victimizada en la función de pérdida. Esta estrategia modifica la función objetivo sin crear observaciones sintéticas, a diferencia de técnicas de sobremuestreo como SMOTE, que se descartaron porque generan individuos artificiales sobre variables categóricas codificadas y aumentan el riesgo de fuga si se aplican fuera de cada partición de validación \parencite{he2009}.
+
+\subsection{Regresión logística (\code{LogisticRegression})}
+\label{subsec:logreg}
+
+\paragraph{Formulación.} La regresión logística \parencite{cox1958} modela directamente la probabilidad de la clase positiva como una función sigmoide de una combinación lineal de las variables:
+\begin{equation}
+  \hat{p}(\mathbf{x}) = \sigma(\mathbf{w}^\top \mathbf{x} + b) = \frac{1}{1 + e^{-(\mathbf{w}^\top \mathbf{x} + b)}},
+\end{equation}
+lo que equivale a suponer que el logaritmo de la razón de chances (\emph{log-odds}) es lineal en $\mathbf{x}$. Los parámetros se estiman minimizando la entropía cruzada ponderada con regularización $L_2$:
+\begin{equation}
+  \min_{\mathbf{w},b}\; \frac{1}{2}\lVert \mathbf{w} \rVert_2^2 + C \sum_{i=1}^{n} w_{y_i}\Big[-y_i \log \hat{p}(\mathbf{x}_i) - (1-y_i)\log\big(1-\hat{p}(\mathbf{x}_i)\big)\Big].
+\end{equation}
+La función es convexa, por lo que el óptimo es global; se resuelve con el método cuasi-Newton L-BFGS.
+
+\paragraph{Hiperparámetros clave.} $C$ es el inverso de la fuerza de regularización: valores pequeños encogen los coeficientes hacia cero (más sesgo, menos varianza). Configuración base: \code{penalty="l2"}, $C=1$, \code{solver="lbfgs"}, \code{max_iter=2000}.
+
+\paragraph{Idoneidad.} Es la línea base natural: su pérdida es la verosimilitud de un modelo probabilístico (sin ponderación, sus probabilidades tienden a estar bien calibradas; con ponderación de clases quedan desplazadas hacia la clase positiva, como se analiza en la Sección~\ref{subsec:desbalance}), es rápida aun con cientos de columnas \emph{one-hot}, y cada coeficiente se interpreta como el cambio en el \emph{log-odds} de victimización por unidad de la columna codificada (una desviación estándar en las variables escaladas). Su limitación es que no captura interacciones ni no linealidades salvo que se construyan explícitamente.
+
+\subsection{Árbol de decisión (\code{DecisionTreeClassifier})}
+\label{subsec:arbol}
+
+\paragraph{Funcionamiento.} El algoritmo CART \parencite{breiman1984} particiona recursivamente el espacio de características mediante reglas binarias del tipo $x_j \leq s$. En cada nodo $m$ elige la variable $j$ y el corte $s$ que maximizan la reducción de impureza:
+\begin{equation}
+  \Delta I = I(m) - \frac{n_{\text{izq}}}{n_m} I(\text{izq}) - \frac{n_{\text{der}}}{n_m} I(\text{der}),
+\end{equation}
+donde la impureza puede medirse con el índice de Gini, $I_G = 1 - \sum_k p_k^2$, o con la entropía, $I_H = -\sum_k p_k \log_2 p_k$, siendo $p_k$ la proporción (ponderada) de la clase $k$ en el nodo. La probabilidad predicha para una observación es la proporción ponderada de positivos en la hoja a la que llega.
+
+\paragraph{Hiperparámetros clave.} \code{max_depth} (profundidad máxima) y \code{min_samples_leaf} (mínimo de observaciones por hoja) controlan la complejidad y, por tanto, el sobreajuste; \code{criterion} elige la medida de impureza. Configuración base: \code{max_depth=8}, \code{min_samples_leaf=50}, \code{criterion="gini"}.
+
+\paragraph{Idoneidad.} Captura interacciones y relaciones no lineales sin requerir escalado, y sus reglas son legibles. Su principal debilidad es la alta varianza: pequeños cambios en los datos producen árboles distintos. Se incluye como referencia para cuantificar cuánto mejoran los ensambles que promedian muchos árboles.
+
+\subsection{Bosque aleatorio (\emph{Random Forest}, \code{RandomForestClassifier})}
+\label{subsec:rf}
+
+\paragraph{Funcionamiento.} Un bosque aleatorio \parencite{breiman2001} entrena $B$ árboles profundos, cada uno sobre una muestra \emph{bootstrap} del conjunto de entrenamiento y, en cada nodo, considerando solo un subconjunto aleatorio de $m < p$ variables candidatas. La predicción es el promedio de las probabilidades de los árboles:
+\begin{equation}
+  \hat{p}(\mathbf{x}) = \frac{1}{B}\sum_{b=1}^{B} \hat{p}_b(\mathbf{x}).
+\end{equation}
+Si cada árbol tiene varianza $\sigma^2$ y la correlación entre árboles es $\rho$, la varianza del promedio es $\rho\sigma^2 + \frac{1-\rho}{B}\sigma^2$ \parencite{hastie2009}: el \emph{bootstrap} y el submuestreo de variables reducen $\rho$, y promediar muchos árboles elimina el segundo término, de modo que se reduce la varianza sin aumentar sustancialmente el sesgo.
+
+\paragraph{Hiperparámetros clave.} \code{n_estimators} ($B$), \code{max_features} ($m$), \code{max_depth} y \code{min_samples_leaf}. Configuración base: $B=200$, \code{max_features="sqrt"}, \code{min_samples_leaf=5}, \code{class_weight="balanced_subsample"} (los pesos de la Ecuación~\eqref{eq:pesos} se recalculan en cada muestra \emph{bootstrap}).
+
+\paragraph{Idoneidad.} Es robusto frente al ruido, a la mezcla de escalas y a la presencia de muchas variables débilmente informativas, situación esperable en una encuesta de percepción donde ninguna variable aislada es fuertemente predictiva (Sección~\ref{subsec:eda}).
+
+\subsection{\emph{Gradient boosting} basado en histogramas (HGB)}
+\label{subsec:hgb}
+
+\paragraph{Funcionamiento.} Implementado con \code{HistGradientBoostingClassifier}. El \emph{gradient boosting} \parencite{friedman2001} construye un modelo aditivo en el espacio de los \emph{log-odds},
+\begin{equation}
+  F_M(\mathbf{x}) = F_0 + \sum_{m=1}^{M} \eta\, h_m(\mathbf{x}), \qquad \hat{p}(\mathbf{x}) = \sigma\big(F_M(\mathbf{x})\big),
+\end{equation}
+donde cada árbol pequeño $h_m$ se ajusta para corregir los errores del modelo acumulado $F_{m-1}$: en cada iteración se calculan el gradiente $g_i$ y la curvatura $h_i$ de la pérdida logística respecto de $F_{m-1}(\mathbf{x}_i)$, y el árbol se construye para seguir la dirección de descenso. El valor óptimo de cada hoja $\ell$ es $-\sum_{i \in \ell} g_i \big/ \big(\sum_{i \in \ell} h_i + \lambda\big)$, donde $\lambda$ es la regularización $L_2$. La tasa de aprendizaje $\eta$ reduce el paso de cada árbol, lo que exige más iteraciones pero generaliza mejor. Mientras el bosque aleatorio reduce varianza promediando árboles independientes, el \emph{boosting} reduce sesgo de forma secuencial.
+
+La implementación de \texttt{scikit-learn} usada aquí sigue la idea de agrupar valores en histogramas que popularizó LightGBM \parencite{ke2017}; LightGBM se cita solo como antecedente algorítmico y no se usó en este trabajo. Esta variante discretiza cada variable continua en a lo más 255 intervalos antes del entrenamiento; así la búsqueda de cortes cuesta $O(\text{intervalos})$ en lugar de $O(n)$ por variable, lo que la hace muy rápida en CPU con decenas de miles de filas. Además, aprende en cada corte hacia qué rama enviar los valores faltantes.
+
+\paragraph{Hiperparámetros clave.} \code{learning_rate} ($\eta$), \code{max_iter} ($M$ máximo), \code{max_leaf_nodes} (tamaño de cada árbol), \code{min_samples_leaf} y \code{l2_regularization} ($\lambda$). Configuración base: $\eta=0{,}05$, $M \le 500$, 31 hojas, $\lambda=1$, con \textbf{detención temprana} (\code{early_stopping=True}): se reserva el 10\,\% del entrenamiento como validación interna y se detiene si la pérdida no mejora en 30 iteraciones consecutivas. Esto entrega además la curva de pérdida por iteración usada como gráfico de métricas durante el entrenamiento.
+
+\paragraph{Idoneidad.} Los métodos de \emph{boosting} sobre árboles son, en la práctica, de los más competitivos en datos tabulares heterogéneos como los de esta encuesta, y su implementación por histogramas permite iterar rápidamente.
+
+\subsection{Máquina de vectores de soporte lineal calibrada}
+\label{subsec:svm}
+
+\paragraph{Funcionamiento.} La SVM \parencite{cortes1995} busca el hiperplano $\mathbf{w}^\top\mathbf{x}+b=0$ que separa las clases con el mayor margen posible, tolerando violaciones penalizadas. Con etiquetas $\tilde{y}_i = 2y_i - 1 \in \{-1,+1\}$, la implementación \code{LinearSVC} \parencite{fan2008}, envuelta en \code{CalibratedClassifierCV}, resuelve
+\begin{equation}
+  \min_{\mathbf{w},b}\; \frac{1}{2}\lVert \mathbf{w}\rVert_2^2 + C\sum_{i=1}^{n} w_{y_i}\,\max\!\big(0,\, 1 - \tilde{y}_i(\mathbf{w}^\top\mathbf{x}_i + b)\big)^2,
+\end{equation}
+es decir, la pérdida \emph{hinge} al cuadrado (opción por defecto). A diferencia de la logística, las observaciones bien clasificadas y lejos del margen no contribuyen a la pérdida: la frontera queda determinada por los puntos difíciles. Se eligió la versión lineal porque una SVM con núcleo RBF tiene un costo de entrenamiento entre $O(n^2)$ y $O(n^3)$, impracticable con unas \num{44600} filas de entrenamiento y validación cruzada.
+
+\paragraph{Calibración de Platt.} La SVM produce un puntaje $f(\mathbf{x})=\mathbf{w}^\top\mathbf{x}+b$, no una probabilidad, y las métricas ROC-AUC y la selección de umbral requieren probabilidades comparables entre modelos. Por ello se envuelve en \code{CalibratedClassifierCV} con el método sigmoide de \textcite{platt1999}:
+\begin{equation}
+  \hat{p}(\mathbf{x}) = \frac{1}{1 + \exp\big(A f(\mathbf{x}) + B\big)},
+\end{equation}
+donde $A$ y $B$ se estiman por máxima verosimilitud sobre datos \emph{no usados} para entrenar la SVM: con \code{cv=3}, se entrenan tres SVM sobre dos tercios de los datos, cada una se calibra sobre el tercio restante, y la predicción final promedia las tres.
+
+\paragraph{Hiperparámetros clave.} $C$ (inverso de la regularización). Configuración base: $C=0{,}1$, \code{dual="auto"}, \code{max_iter=2000}.
+
+\paragraph{Idoneidad.} Aporta un criterio de optimización distinto (margen máximo) al de la logística sobre el mismo espacio lineal, lo que permite comparar el efecto de la función de pérdida manteniendo constante la forma de la frontera.
+
+\subsection{Modelos de referencia (\emph{baselines})}
+
+Como cota inferior se usan dos \code{DummyClassifier}: \code{most_frequent}, que predice siempre la clase mayoritaria (su \emph{accuracy} es la proporción de no victimizados, 81,4\,\%, lo que muestra por qué la \emph{accuracy} sola es engañosa en este problema), y \code{stratified}, que predice al azar respetando la prevalencia. No cuentan entre los cinco modelos; sirven para verificar que estos aprenden señal real.
+
+\subsection{Búsqueda de hiperparámetros}
+\label{subsec:tuning}
+
+Se usaron dos algoritmos de búsqueda, ambos evaluando cada candidato mediante validación cruzada estratificada de 3 particiones sobre el conjunto de entrenamiento, con ROC-AUC como criterio:
+\begin{itemize}
+  \item \textbf{\emph{Grid Search}} (\code{GridSearchCV}): evalúa exhaustivamente todas las combinaciones de una grilla. Se usó para los modelos con un solo hiperparámetro relevante: regresión logística ($C \in \{10^{-3}, \dots, 10^{1}\}$, 9 valores en escala logarítmica) y SVM lineal ($C \in \{0{,}01;\,0{,}03;\,0{,}1;\,0{,}3\}$).
+  \item \textbf{\emph{Random Search}} (\code{RandomizedSearchCV}): muestrea un número fijo de combinaciones al azar del espacio. Con varios hiperparámetros, es más eficiente que la grilla porque explora más valores distintos de cada dimensión con el mismo presupuesto \parencite{bergstra2012}. Se usó para el árbol (15 candidatos), el bosque aleatorio (6) y el \emph{gradient boosting} (10); el presupuesto se ajustó al costo de cada modelo para que el notebook completo se ejecute en un tiempo razonable.
+\end{itemize}
+Los espacios de búsqueda se resumen en la Tabla~\ref{tab:espacios}. La configuración ajustada solo se adopta si mejora la ROC-AUC en validación cruzada respecto de la configuración base, evaluadas ambas sobre las mismas particiones; el conjunto de prueba nunca interviene en esta decisión.
+
+\begin{table}[H]
+  \centering
+  \caption{Método, número de candidatos evaluados y espacio de búsqueda de hiperparámetros por modelo. Los valores elegidos se presentan en la Tabla~\ref{tab:tuning}.}
+  \label{tab:espacios}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Modelo} & \textbf{Método} & \textbf{Espacio de búsqueda} \\
+    \midrule
+    Regresión logística & Grid (9) & $C \in \text{logspace}(-3, 1, 9)$ \\
+    Árbol de decisión & Random (15) & \code{max_depth} $\in \{4,\dots,14\}$; \code{min_samples_leaf} $\in \{20, 50, 100, 200\}$; \code{criterion} $\in \{$gini, entropy$\}$ \\
+    Random Forest & Random (6) & \code{n_estimators} $\in \{150, 200\}$; \code{max_depth} $\in \{$None$, 12, 20\}$; \code{min_samples_leaf} $\in \{1, 5, 20\}$; \code{max_features} $\in \{$sqrt$, 0{,}2\}$ \\
+    HGB & Random (10) & \code{learning_rate} $\in \{0{,}03; 0{,}05; 0{,}1\}$; \code{max_leaf_nodes} $\in \{15, 31, 63\}$; \code{min_samples_leaf} $\in \{20, 50, 100\}$; \code{l2_regularization} $\in \{0, 1, 5\}$ \\
+    SVM lineal & Grid (4) & $C \in \{0{,}01;\,0{,}03;\,0{,}1;\,0{,}3\}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Optimización del umbral de decisión para el F1-Score macro}
+\label{subsec:umbral}
+
+Los cinco modelos producen una probabilidad $\hat{p}(\mathbf{x})$, y la clase se asigna como $\hat{y} = \mathbb{1}[\hat{p}(\mathbf{x}) \geq t]$. El umbral por defecto $t=0{,}5$ no tiene por qué ser óptimo para una métrica que, como el F1-Score macro, promedia por igual el desempeño en ambas clases \parencite{lipton2014}:
+\begin{equation}
+  \text{F1}_{\text{macro}}(t) = \frac{1}{2}\big(\text{F1}_0(t) + \text{F1}_1(t)\big), \qquad
+  \text{F1}_k = \frac{2\,\text{Precision}_k\,\text{Recall}_k}{\text{Precision}_k + \text{Recall}_k}.
+\end{equation}
+El protocolo para elegir el umbral sin usar el conjunto de prueba es:
+\begin{enumerate}
+  \item Mediante validación cruzada estratificada de 5 particiones sobre el entrenamiento, se obtienen probabilidades \emph{fuera de partición} (\emph{out-of-fold}): cada vivienda recibe la predicción de un modelo que no la vio al entrenar.
+  \item Se evalúa $\text{F1}_{\text{macro}}(t)$ sobre esas probabilidades para $t \in \{0{,}05;\, 0{,}06;\, \dots;\, 0{,}95\}$.
+  \item Se fija $t^{*} = \arg\max_t \text{F1}_{\text{macro}}(t)$ para cada modelo.
+  \item En el conjunto de prueba se informan las métricas tanto con $t = 0{,}5$ como con $t^{*}$.
+\end{enumerate}
+La ponderación de clases (Ecuación~\ref{eq:pesos}) y el ajuste de umbral son complementarios: la primera cambia lo que el modelo aprende; el segundo cambia cómo se convierte su probabilidad en una decisión. El umbral, en cambio, no afecta la ROC-AUC, que depende solo del orden de las probabilidades; por eso esta métrica se usa como criterio principal de selección de modelos y el F1-Score macro a $t^{*}$ como criterio secundario.
